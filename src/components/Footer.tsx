@@ -52,6 +52,14 @@ export function Footer() {
             </a>
           ))}
           <a
+            href="https://rev-d.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-[#D91E2A]"
+          >
+            REV&apos;D
+          </a>
+          <a
             href="https://www.instagram.com/trimoortyracingteam/"
             target="_blank"
             rel="noopener noreferrer"

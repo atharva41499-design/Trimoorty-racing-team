@@ -8,6 +8,7 @@ import { ProgramsSection } from './components/ProgramsSection';
 import { PedigreeSection } from './components/PedigreeSection';
 import { TeamEngineeringSection } from './components/TeamEngineeringSection';
 import { BookingConfigurator } from './components/BookingConfigurator';
+import { RevDSection } from './components/RevDSection';
 import { Footer } from './components/Footer';
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
             <PedigreeSection />
             <TeamEngineeringSection />
             <BookingConfigurator preselectedMachine={selectedMachine} />
+            <RevDSection />
           </main>
           <Footer />
         </div>
