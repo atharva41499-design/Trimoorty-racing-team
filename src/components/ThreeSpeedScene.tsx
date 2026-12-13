@@ -292,7 +292,7 @@ export function ThreeSpeedScene() {
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
-      const sync = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       const poll = () => {
         if (disposed) return;
@@ -300,7 +300,7 @@ export function ThreeSpeedScene() {
         if (state === gl.UNSIGNALED) {
           frameId = window.setTimeout(poll, 5);
         } else {
-          if (sync) gl.deleteSync(sync);
+          gl.deleteSync(sync);
           frameId = window.setTimeout(cb, 80);
         }
       };
@@ -337,6 +337,7 @@ export function ThreeSpeedScene() {
       silverRailMat.dispose();
       gateGeo.dispose();
       gateMat.dispose();
+      gridHelper.dispose();
       streakGeo.dispose();
       streakMat.dispose();
       envTexture.dispose();
