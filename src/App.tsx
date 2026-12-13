@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MotionConfig } from 'motion/react';
+import { ThreeSpeedScene } from './components/ThreeSpeedScene';
 import { TopBar } from './components/TopBar';
 import { HeroSection } from './components/HeroSection';
 import { FleetShowcase } from './components/FleetShowcase';
@@ -26,20 +27,25 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F7F6F2] text-[#111113]">
-        <TopBar onBookClick={() => scrollToSection('contact')} />
-        <main>
-          <HeroSection
-            onExploreFleet={() => scrollToSection('fleet')}
-            onConfigureSeat={() => scrollToSection('contact')}
-          />
-          <FleetShowcase onSelectMachineForBooking={handleSelectMachineForBooking} />
-          <ProgramsSection />
-          <PedigreeSection />
-          <TeamEngineeringSection />
-          <BookingConfigurator preselectedMachine={selectedMachine} />
-        </main>
-        <Footer />
+      <div className="relative min-h-screen bg-[#050507] text-[#F4F4F6]">
+        {/* Persistent Three.js 3D WebGL Motorsport Backdrop */}
+        <ThreeSpeedScene />
+
+        <div className="relative z-10">
+          <TopBar onBookClick={() => scrollToSection('contact')} />
+          <main>
+            <HeroSection
+              onExploreFleet={() => scrollToSection('fleet')}
+              onConfigureSeat={() => scrollToSection('contact')}
+            />
+            <FleetShowcase onSelectMachineForBooking={handleSelectMachineForBooking} />
+            <ProgramsSection />
+            <PedigreeSection />
+            <TeamEngineeringSection />
+            <BookingConfigurator preselectedMachine={selectedMachine} />
+          </main>
+          <Footer />
+        </div>
       </div>
     </MotionConfig>
   );

@@ -1,6 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Mail, MessageSquare, Phone } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  ButtonSheen,
+  MaskedReveal,
+  RACE_EASE,
+  ScrollDepthStage,
+} from './MotionPrimitives';
 
 interface BookingConfiguratorProps {
   preselectedMachine: string;
@@ -38,6 +44,7 @@ const TARGET_EVENTS = [
   'INRC / FMSCI Sprint',
   'Kari Motor Speedway (LGB1300)',
   'The Valley Run',
+  'Dirt Drag (Aamby Valley)',
   'Private Track Testing',
 ];
 
@@ -49,7 +56,9 @@ export function BookingConfigurator({ preselectedMachine }: BookingConfiguratorP
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [errorNonce, setErrorNonce] = useState(0);
   const [submittedSummary, setSubmittedSummary] = useState<string | null>(null);
+  const prefersReduced = useReducedMotion();
 
   useEffect(() => {
     if (preselectedMachine) {
@@ -83,10 +92,12 @@ export function BookingConfigurator({ preselectedMachine }: BookingConfiguratorP
     const cleanedPhone = phone.trim();
     if (cleanedName.length < 2) {
       setErrorMsg('Please enter your full name.');
+      setErrorNonce((n) => n + 1);
       return;
     }
     if (cleanedPhone.replace(/\D/g, '').length < 8) {
       setErrorMsg('Please enter a valid phone or WhatsApp number.');
+      setErrorNonce((n) => n + 1);
       return;
     }
     setErrorMsg('');
@@ -94,261 +105,326 @@ export function BookingConfigurator({ preselectedMachine }: BookingConfiguratorP
   };
 
   return (
-    <section id="contact" className="bg-white py-24">
+    <section id="contact" className="relative bg-[#050507]/90 py-24">
       <div className="mx-auto max-w-[1320px] px-6">
-        <div className="max-w-2xl">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.45, ease: RACE_EASE }}
+          className="max-w-2xl"
+        >
           <p className="font-mono text-xs tracking-[0.18em] text-[#D91E2A] uppercase">
             05. Limited Seats · Register Today
           </p>
-          <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-[#111113] uppercase sm:text-5xl">
-            Book Your Seat Or Build
+          <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
+            <MaskedReveal>Book Your Seat Or Build</MaskedReveal>
           </h2>
-          <p className="mt-3 text-base text-zinc-600">
+          <p className="mt-3 text-base text-zinc-400">
             Reach out directly by call, WhatsApp, or email to reserve a race car or schedule a
             tuning consultation.
           </p>
-        </div>
+        </motion.div>
 
-        <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left: Program & Event Selector + Direct Contact */}
-          <div className="flex flex-col justify-between space-y-6 lg:col-span-6">
-            <div className="border border-zinc-200 bg-[#F7F6F2] p-6 sm:p-7">
-              <div className="border-b border-zinc-200 pb-3 font-mono text-xs text-zinc-500 uppercase">
-                Step 1 · Select Support Tier
-              </div>
-              <div className="mt-4 space-y-2.5">
-                {SUPPORT_TIERS.map((item) => {
-                  const active = tier === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTier(item.id)}
-                      className={`w-full cursor-pointer border p-4 text-left transition-colors ${
-                        active
-                          ? 'border-[#111113] bg-white'
-                          : 'border-zinc-200 bg-white/60 hover:border-zinc-400'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-xl font-bold text-[#111113] uppercase">
-                          {item.title}
-                        </span>
-                        <span
-                          className={`font-mono text-xs ${
-                            active ? 'font-semibold text-[#D91E2A]' : 'text-zinc-400'
+        <ScrollDepthStage className="mt-12">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Left: Program & Event Selector + Direct Contact */}
+            <div className="flex flex-col justify-between space-y-6 lg:col-span-6">
+              <div className="border border-white/10 bg-[#0B0B10] p-6 sm:p-7">
+                <div className="border-b border-white/10 pb-3 font-mono text-xs text-zinc-400 uppercase">
+                  Step 1 · Select Support Tier
+                </div>
+                <div className="mt-4 space-y-2.5">
+                  {SUPPORT_TIERS.map((item) => {
+                    const active = tier === item.id;
+                    return (
+                      <motion.button
+                        key={item.id}
+                        type="button"
+                        whileTap={prefersReduced ? undefined : { scale: 0.99 }}
+                        onClick={() => setTier(item.id)}
+                        className={`relative w-full cursor-pointer border p-4 text-left transition-colors ${
+                          active
+                            ? 'border-white/30 bg-black'
+                            : 'border-white/10 bg-black/50 hover:border-white/25'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="bookingTierBar"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute top-0 right-0 left-0 h-[2px] bg-[#D91E2A]"
+                          />
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-display text-xl font-bold text-white uppercase">
+                            {item.title}
+                          </span>
+                          <span
+                            className={`font-mono text-xs transition-colors ${
+                              active ? 'font-semibold text-[#D91E2A]' : 'text-zinc-500'
+                            }`}
+                          >
+                            {active ? 'Selected' : 'Select'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-zinc-400">{item.detail}</p>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-6 border-t border-white/10 pt-5">
+                  <div className="font-mono text-xs text-zinc-400 uppercase">
+                    Step 2 · Target Event / Venue
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {TARGET_EVENTS.map((ev) => {
+                      const selected = eventTarget === ev;
+                      return (
+                        <motion.button
+                          key={ev}
+                          type="button"
+                          whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+                          onClick={() => setEventTarget(ev)}
+                          className={`relative shrink-0 cursor-pointer whitespace-nowrap border px-3 py-1.5 text-xs font-medium transition-colors ${
+                            selected
+                              ? 'border-[#D91E2A] text-white'
+                              : 'border-white/15 bg-black/70 text-zinc-300 hover:border-white/35'
                           }`}
                         >
-                          {active ? 'Selected' : 'Select'}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-zinc-600">{item.detail}</p>
-                    </button>
-                  );
-                })}
+                          {selected && (
+                            <motion.span
+                              layoutId="bookingEventBg"
+                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                              className="absolute inset-0 bg-[#D91E2A]"
+                            />
+                          )}
+                          <span className="relative z-10">{ev}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-6 border-t border-zinc-200 pt-5">
-                <div className="font-mono text-xs text-zinc-500 uppercase">
-                  Step 2 · Target Event / Venue
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {TARGET_EVENTS.map((ev) => (
-                    <button
-                      key={ev}
-                      type="button"
-                      onClick={() => setEventTarget(ev)}
-                      className={`cursor-pointer border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                        eventTarget === ev
-                          ? 'border-[#111113] bg-[#111113] text-white'
-                          : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-500'
-                      }`}
+              <div className="grid grid-cols-1 gap-4 border border-white/10 bg-[#0B0B10] p-6 sm:grid-cols-2">
+                <div>
+                  <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
+                    <Phone className="h-3.5 w-3.5" /> Call / WhatsApp
+                  </div>
+                  <div className="mt-2 space-y-1 font-mono text-sm font-semibold text-white tabular-nums">
+                    <a
+                      href="tel:+917745882845"
+                      className="block transition-colors hover:text-[#D91E2A]"
                     >
-                      {ev}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 border border-zinc-200 bg-[#F7F6F2] p-6 sm:grid-cols-2">
-              <div>
-                <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
-                  <Phone className="h-3.5 w-3.5" /> Call / WhatsApp
-                </div>
-                <div className="mt-2 space-y-1 font-mono text-sm font-semibold text-[#111113] tabular-nums">
-                  <a href="tel:+917745882845" className="block hover:text-[#D91E2A]">
-                    +91 77458 82845
-                  </a>
-                  <a href="tel:+917498811455" className="block hover:text-[#D91E2A]">
-                    +91 74988 11455
-                  </a>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
-                  <Mail className="h-3.5 w-3.5" /> Email &amp; Social
-                </div>
-                <div className="mt-2 space-y-1 text-sm text-zinc-800">
-                  <a
-                    href="mailto:trimoortyracingteam@gmail.com"
-                    className="block truncate font-semibold hover:text-[#D91E2A]"
-                  >
-                    trimoortyracingteam@gmail.com
-                  </a>
-                  <a
-                    href="https://www.instagram.com/trimoortyracingteam/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block text-xs font-medium text-zinc-600 underline decoration-[#D91E2A] underline-offset-4 hover:text-[#111113]"
-                  >
-                    @trimoortyracingteam
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Validated Booking Dispatch Form */}
-          <div className="border border-zinc-200 bg-[#F7F6F2] p-6 sm:p-8 lg:col-span-6">
-            <div className="border-b border-zinc-200 pb-4">
-              <div className="font-mono text-xs text-zinc-500 uppercase">
-                Step 3 · Driver &amp; Dispatch Details
-              </div>
-              <p className="mt-1 text-sm text-zinc-700">
-                Selected: <strong className="text-[#111113]">{machine}</strong> ·{' '}
-                <span className="text-zinc-500">{eventTarget}</span>
-              </p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
-              <div>
-                <label htmlFor="booking-machine" className="block text-xs font-semibold text-zinc-800">
-                  Select Machine / Service
-                </label>
-                <select
-                  id="booking-machine"
-                  value={machine}
-                  onChange={(e) => setMachine(e.target.value)}
-                  className="mt-1.5 w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-[#111113] focus:border-[#D91E2A] focus:outline-none"
-                >
-                  {MACHINE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="driver-name" className="block text-xs font-semibold text-zinc-800">
-                    Your Name
-                  </label>
-                  <input
-                    id="driver-name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter your full name"
-                    className="mt-1.5 w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#D91E2A] focus:outline-none"
-                    required
-                  />
+                      +91 77458 82845
+                    </a>
+                    <a
+                      href="tel:+917498811455"
+                      className="block transition-colors hover:text-[#D91E2A]"
+                    >
+                      +91 74988 11455
+                    </a>
+                  </div>
                 </div>
 
                 <div>
-                  <label htmlFor="driver-phone" className="block text-xs font-semibold text-zinc-800">
-                    Phone / WhatsApp Number
-                  </label>
-                  <input
-                    id="driver-phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 ..."
-                    className="mt-1.5 w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#D91E2A] focus:outline-none"
-                    required
-                  />
+                  <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
+                    <Mail className="h-3.5 w-3.5" /> Email &amp; Social
+                  </div>
+                  <div className="mt-2 space-y-1 text-sm text-zinc-200">
+                    <a
+                      href="mailto:trimoortyracingteam@gmail.com"
+                      className="block truncate font-semibold transition-colors hover:text-[#D91E2A]"
+                    >
+                      trimoortyracingteam@gmail.com
+                    </a>
+                    <a
+                      href="https://www.instagram.com/trimoortyracingteam/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block text-xs font-medium text-zinc-400 underline decoration-[#D91E2A] underline-offset-4 hover:text-white"
+                    >
+                      @trimoortyracingteam
+                    </a>
+                  </div>
                 </div>
               </div>
+            </div>
 
-              <div>
-                <label htmlFor="driver-notes" className="block text-xs font-semibold text-zinc-800">
-                  Event / Driving Details
-                </label>
-                <textarea
-                  id="driver-notes"
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Event date (e.g., Precision Play), experience level, or tuning goals..."
-                  className="mt-1.5 w-full border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#D91E2A] focus:outline-none"
-                />
-              </div>
-
-              {errorMsg && (
-                <p
-                  role="alert"
-                  className="border border-[#D91E2A]/40 bg-red-50 px-3.5 py-2 text-xs text-red-800"
-                >
-                  {errorMsg}
+            {/* Right: Validated Booking Dispatch Form */}
+            <div className="border border-white/10 bg-[#0B0B10] p-6 sm:p-8 lg:col-span-6">
+              <div className="border-b border-white/10 pb-4">
+                <div className="font-mono text-xs text-zinc-400 uppercase">
+                  Step 3 · Driver &amp; Dispatch Details
+                </div>
+                <p className="mt-1 text-sm text-zinc-300">
+                  Selected: <strong className="text-white">{machine}</strong> ·{' '}
+                  <span className="text-zinc-400">{eventTarget}</span>
                 </p>
-              )}
-
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-                <button
-                  type="submit"
-                  className="flex-1 cursor-pointer rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621]"
-                >
-                  Prepare Inquiry
-                </button>
-
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-sm border border-[#111113] bg-white px-5 py-3 font-display text-base font-bold tracking-wider text-[#111113] uppercase transition-colors hover:bg-[#111113] hover:text-white"
-                >
-                  <MessageSquare className="h-4 w-4 text-[#D91E2A]" />
-                  Send on WhatsApp
-                </a>
               </div>
-            </form>
 
-            {submittedSummary && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6 border border-emerald-600/30 bg-emerald-50 p-5"
-              >
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
-                  <span>Inquiry Prepared — Ready to Send</span>
+              <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+                <div>
+                  <label
+                    htmlFor="booking-machine"
+                    className="block text-xs font-semibold text-zinc-200"
+                  >
+                    Select Machine / Service
+                  </label>
+                  <select
+                    id="booking-machine"
+                    value={machine}
+                    onChange={(e) => setMachine(e.target.value)}
+                    className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white transition-colors focus:border-[#D91E2A] focus:outline-none"
+                  >
+                    {MACHINE_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt} className="bg-[#0B0B10] text-white">
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-zinc-700">
-                  {submittedSummary}
-                </pre>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <a
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="driver-name"
+                      className="block text-xs font-semibold text-zinc-200"
+                    >
+                      Your Name
+                    </label>
+                    <input
+                      id="driver-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Enter your full name"
+                      className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#D91E2A] focus:outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="driver-phone"
+                      className="block text-xs font-semibold text-zinc-200"
+                    >
+                      Phone / WhatsApp Number
+                    </label>
+                    <input
+                      id="driver-phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 ..."
+                      className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#D91E2A] focus:outline-none"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="driver-notes"
+                    className="block text-xs font-semibold text-zinc-200"
+                  >
+                    Event / Driving Details
+                  </label>
+                  <textarea
+                    id="driver-notes"
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Event date (e.g., Precision Play), experience level, or tuning goals..."
+                    className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#D91E2A] focus:outline-none"
+                  />
+                </div>
+
+                <AnimatePresence mode="wait">
+                  {errorMsg && (
+                    <motion.p
+                      key={`err-${errorNonce}`}
+                      role="alert"
+                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
+                      animate={
+                        prefersReduced
+                          ? { opacity: 1 }
+                          : { opacity: 1, x: [0, -6, 6, -4, 4, 0] }
+                      }
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.35 }}
+                      className="border border-[#D91E2A]/60 bg-[#D91E2A]/15 px-3.5 py-2 text-xs text-red-200"
+                    >
+                      {errorMsg}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+
+                <div className="flex flex-col gap-3 pt-1 sm:flex-row">
+                  <motion.button
+                    type="submit"
+                    whileHover={prefersReduced ? undefined : { y: -1 }}
+                    whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621]"
+                  >
+                    <ButtonSheen />
+                    <span className="relative z-10">Prepare Inquiry</span>
+                  </motion.button>
+
+                  <motion.a
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-sm bg-[#D91E2A] px-4 py-2 font-display text-sm font-bold tracking-wider text-white uppercase hover:bg-[#B81621]"
+                    whileHover={prefersReduced ? undefined : { y: -1 }}
+                    whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+                    className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-white/25 bg-black px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
                   >
-                    Send via WhatsApp
-                  </a>
-                  <a
-                    href={mailtoHref}
-                    className="inline-flex items-center gap-2 rounded-sm border border-zinc-300 bg-white px-4 py-2 font-display text-sm font-bold tracking-wider text-[#111113] uppercase hover:border-zinc-500"
-                  >
-                    Send via Email
-                  </a>
+                    <MessageSquare className="h-4 w-4 text-[#D91E2A]" />
+                    Send on WhatsApp
+                  </motion.a>
                 </div>
-              </motion.div>
-            )}
+              </form>
+
+              <AnimatePresence>
+                {submittedSummary && (
+                  <motion.div
+                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.35, ease: RACE_EASE }}
+                    className="mt-6 border border-emerald-500/40 bg-emerald-950/50 p-5"
+                  >
+                    <div className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                      <span>Inquiry Prepared — Ready to Send</span>
+                    </div>
+                    <pre className="mt-3 overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-zinc-300">
+                      {submittedSummary}
+                    </pre>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-sm bg-[#D91E2A] px-4 py-2 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621]"
+                      >
+                        Send via WhatsApp
+                      </a>
+                      <a
+                        href={mailtoHref}
+                        className="inline-flex items-center gap-2 rounded-sm border border-white/25 bg-black px-4 py-2 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors hover:border-white/50"
+                      >
+                        Send via Email
+                      </a>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
-        </div>
+        </ScrollDepthStage>
       </div>
     </section>
   );

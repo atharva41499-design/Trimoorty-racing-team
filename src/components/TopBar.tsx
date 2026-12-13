@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from 'motion/react';
+import { ButtonSheen, RACE_EASE } from './MotionPrimitives';
 
 interface TopBarProps {
   onBookClick: () => void;
@@ -15,28 +23,53 @@ const NAV_LINKS = [
 
 export function TopBar({ onBookClick }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const prefersReduced = useReducedMotion();
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    setScrolled(latest > 0.015);
+  });
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-zinc-200 bg-[#F7F6F2]/92 backdrop-blur-md">
+    <header
+      className={`fixed top-0 right-0 left-0 z-50 border-b transition-colors duration-300 ${
+        scrolled
+          ? 'border-white/15 bg-[#050507]/95 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.9)]'
+          : 'border-white/10 bg-[#050507]/85'
+      }`}
+    >
       <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-8 px-6">
         {/* Zone 1: Single-line Brand Wordmark */}
-        <a
+        <motion.a
           href="#top"
-          className="flex shrink-0 items-center gap-3 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D91E2A]"
+          whileHover={prefersReduced ? undefined : { x: 2 }}
+          transition={{ duration: 0.18, ease: RACE_EASE }}
+          className="group flex shrink-0 items-center gap-3 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D91E2A]"
           aria-label="Trimoorty Racing Team Home"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-300 bg-white p-1">
+          <motion.span
+            whileHover={prefersReduced ? undefined : { rotate: -8, scale: 1.06 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 20 }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white p-1 transition-colors group-hover:border-[#D91E2A]"
+          >
             <img
               src="/logo.png"
               alt="Trimoorty Racing Team"
               className="h-full w-full object-contain"
               referrerPolicy="no-referrer"
             />
-          </span>
-          <span className="font-display text-xl font-extrabold tracking-wider text-[#111113] uppercase">
+          </motion.span>
+          <span className="font-display text-xl font-extrabold tracking-wider text-white uppercase">
             Trimoorty Racing
           </span>
-        </a>
+        </motion.a>
 
         {/* Zone 2: 4 Concise Single-Line Nav Links */}
         <nav className="hidden items-center gap-8 md:flex" aria-label="Primary Navigation">
@@ -44,28 +77,32 @@ export function TopBar({ onBookClick }: TopBarProps) {
             <a
               key={link.href}
               href={link.href}
-              className="group relative shrink-0 whitespace-nowrap py-1 text-sm font-semibold text-zinc-600 transition-colors duration-150 hover:text-[#111113] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D91E2A]"
+              className="group relative shrink-0 whitespace-nowrap py-1 text-sm font-semibold text-zinc-400 transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D91E2A]"
             >
               {link.label}
-              <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-[#D91E2A] transition-all duration-200 group-hover:w-full" />
+              <span className="absolute right-0 bottom-0 left-0 h-[2px] origin-left scale-x-0 bg-[#D91E2A] transition-transform duration-200 ease-out group-hover:scale-x-100" />
             </a>
           ))}
         </nav>
 
         {/* Zone 3: 1 Primary Action */}
         <div className="flex shrink-0 items-center gap-3">
-          <button
+          <motion.button
             type="button"
             onClick={onBookClick}
-            className="hidden shrink-0 cursor-pointer whitespace-nowrap rounded-sm bg-[#111113] px-5 py-2.5 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#D91E2A] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D91E2A] md:inline-flex"
+            whileHover={prefersReduced ? undefined : { y: -1 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+            transition={{ duration: 0.16, ease: RACE_EASE }}
+            className="group relative hidden shrink-0 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-2.5 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#B81621] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D91E2A] md:inline-flex"
           >
-            Book Track Seat
-          </button>
+            <ButtonSheen />
+            <span className="relative z-10">Book Track Seat</span>
+          </motion.button>
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-zinc-300 text-zinc-800 transition-colors hover:border-zinc-500 md:hidden"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-white/20 text-zinc-200 transition-colors hover:border-[#D91E2A] md:hidden"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
           >
@@ -74,6 +111,15 @@ export function TopBar({ onBookClick }: TopBarProps) {
         </div>
       </div>
 
+      {/* Scroll-linked Race Progress Line */}
+      {!prefersReduced && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: smoothProgress }}
+          className="h-[2px] w-full origin-left bg-[#D91E2A]"
+        />
+      )}
+
       {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
@@ -81,19 +127,22 @@ export function TopBar({ onBookClick }: TopBarProps) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="border-t border-zinc-200 bg-[#F7F6F2] px-6 py-5 md:hidden"
+            transition={{ duration: 0.2, ease: RACE_EASE }}
+            className="border-t border-white/10 bg-[#08080B] px-6 py-5 md:hidden"
           >
             <nav className="flex flex-col gap-4" aria-label="Mobile Navigation">
-              {NAV_LINKS.map((link) => (
-                <a
+              {NAV_LINKS.map((link, idx) => (
+                <motion.a
                   key={link.href}
                   href={link.href}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.2, delay: idx * 0.04, ease: RACE_EASE }}
                   onClick={() => setMobileOpen(false)}
-                  className="py-1 text-base font-semibold text-zinc-700 transition-colors hover:text-[#111113]"
+                  className="py-1 text-base font-semibold text-zinc-300 transition-colors hover:text-white"
                 >
                   {link.label}
-                </a>
+                </motion.a>
               ))}
               <button
                 type="button"

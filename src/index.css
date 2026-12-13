@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Barlow Condensed", sans-serif;
@@ -8,15 +9,16 @@
 
 @layer base {
   html {
-    background-color: #f7f6f2;
-    color: #111113;
+    background-color: #050507;
+    color: #f4f4f6;
     font-family: "Plus Jakarta Sans", sans-serif;
     scroll-behavior: smooth;
   }
 
   body {
     overflow-x: hidden;
-    background-color: #f7f6f2;
+    background-color: #050507;
+    color: #f4f4f6;
   }
 
   h1,
