@@ -115,7 +115,7 @@ export function BookingConfigurator({ preselectedMachine }: BookingConfiguratorP
           className="max-w-2xl"
         >
           <p className="font-mono text-xs tracking-[0.18em] text-[#D91E2A] uppercase">
-            05. Limited Seats · Register Today
+            06. Limited Seats · Register Today
           </p>
           <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
             <MaskedReveal>Book Your Seat Or Build</MaskedReveal>

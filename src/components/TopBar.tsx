@@ -19,6 +19,7 @@ const NAV_LINKS = [
   { href: '#programs', label: 'Programs' },
   { href: '#pedigree', label: 'Results' },
   { href: '#team', label: 'Team' },
+  { href: '#revd', label: "REV'D" },
 ];
 
 export function TopBar({ onBookClick }: TopBarProps) {

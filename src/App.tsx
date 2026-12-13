@@ -43,8 +43,8 @@ export default function App() {
             <ProgramsSection />
             <PedigreeSection />
             <TeamEngineeringSection />
-            <BookingConfigurator preselectedMachine={selectedMachine} />
             <RevDSection />
+            <BookingConfigurator preselectedMachine={selectedMachine} />
           </main>
           <Footer />
         </div>

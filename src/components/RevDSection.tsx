@@ -39,11 +39,11 @@ export function RevDSection() {
   return (
     <section
       id="revd"
-      className="relative border-t border-white/10 bg-[#07070A]/92 py-24"
+      className="relative border-b border-white/10 bg-[#050507]/90 py-24"
     >
       <div className="mx-auto max-w-[1320px] px-6">
         <ScrollDepthStage>
-          <div className="relative overflow-hidden border border-white/15 bg-black p-8 sm:p-12">
+          <div className="relative overflow-hidden border border-white/15 bg-[#0B111A] p-8 sm:p-12">
             {/* Subtle rotating mechanical gear-ring geometry in top-right backdrop */}
             {!prefersReduced && (
               <motion.svg
@@ -84,7 +84,7 @@ export function RevDSection() {
             )}
 
             <div className="relative z-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-              {/* Left: Editorial Intro & Launch Action */}
+              {/* Left: Official REV'D Brand Lockup + Editorial Intro */}
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -93,15 +93,33 @@ export function RevDSection() {
                 className="lg:col-span-5"
               >
                 <p className="font-mono text-xs tracking-[0.18em] text-[#D91E2A] uppercase">
-                  06. Curating Motorsport Passion
+                  05. Curating Motorsport Passion
                 </p>
-                <h2 className="mt-2 font-display text-5xl font-extrabold tracking-tight text-white uppercase italic sm:text-6xl">
-                  <MaskedReveal>
-                    REV&apos;D <span className="text-[#D91E2A]">Lab</span>
-                  </MaskedReveal>
+
+                {/* Official REV'D Logo Lockup blended seamlessly */}
+                <a
+                  href={REVD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-block transition-opacity hover:opacity-90"
+                  aria-label="REV'D — Let Curiosity Drive"
+                >
+                  <img
+                    src="/assets/aistudio/Screenshot_20261213-185643_963b0237.png"
+                    alt="REV'D. Let Curiosity Drive."
+                    className="h-24 w-auto object-contain sm:h-28"
+                    referrerPolicy="no-referrer"
+                  />
+                </a>
+
+                <h2 className="sr-only">
+                  <MaskedReveal>REV&apos;D — Curating Motorsport Passion</MaskedReveal>
                 </h2>
-                <p className="mt-4 text-base leading-relaxed text-zinc-300">
-                  Built for drivers and enthusiasts who want more than surface specs—<strong className="font-bold text-white">REV&apos;D</strong> is an interactive infotainment platform dedicated to helping you deeply understand{' '}
+
+                <p className="mt-5 text-base leading-relaxed text-zinc-300">
+                  Built for drivers and enthusiasts who want more than surface specs—
+                  <strong className="font-bold text-white">REV&apos;D</strong> is an interactive
+                  infotainment platform dedicated to helping you deeply understand{' '}
                   <strong className="font-bold text-white">engines</strong>,{' '}
                   <strong className="font-bold text-white">transmissions</strong>, and{' '}
                   <strong className="font-bold text-white">drivetrains</strong>.
@@ -141,7 +159,7 @@ export function RevDSection() {
                     whileHover={prefersReduced ? undefined : { y: -4 }}
                     viewport={{ once: true, amount: 0.25 }}
                     transition={{ duration: 0.42, delay: idx * 0.07, ease: RACE_EASE }}
-                    className="group relative flex flex-col justify-between overflow-hidden border border-white/10 bg-[#0B0B10] p-6 transition-colors duration-300 hover:border-white/30 hover:bg-[#111117]"
+                    className="group relative flex flex-col justify-between overflow-hidden border border-white/10 bg-[#05080E] p-6 transition-colors duration-300 hover:border-white/30 hover:bg-black"
                   >
                     <span
                       aria-hidden="true"
