@@ -17,11 +17,13 @@ export function ProgramsSection() {
           transition={{ duration: 0.48, ease: RACE_EASE }}
           className="max-w-2xl"
         >
-          <p className="font-mono text-xs tracking-[0.18em] text-[#D91E2A] uppercase">
+          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
             02. What Can You Expect
           </p>
-          <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
-            <MaskedReveal>Arrive, Drive &amp; Dominate The Hill</MaskedReveal>
+          <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight uppercase sm:text-5xl">
+            <MaskedReveal className="text-gradient-steel">
+              Arrive, Drive &amp; Dominate The Hill
+            </MaskedReveal>
           </h2>
           <p className="mt-3 text-base text-zinc-400">
             This isn&apos;t just a car rental—we bring race-spec machines built to perform and a
@@ -42,7 +44,7 @@ export function ProgramsSection() {
             >
               <span
                 aria-hidden="true"
-                className="absolute top-0 right-0 left-0 h-[2px] origin-left scale-x-0 bg-[#D91E2A] transition-transform duration-300 ease-out group-hover:scale-x-100"
+                className="absolute top-0 right-0 left-0 h-[2px] origin-left scale-x-0 bg-gradient-racing-bar transition-transform duration-300 ease-out group-hover:scale-x-100"
               />
               <div>
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -91,7 +93,7 @@ export function ProgramsSection() {
               >
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 right-0 left-0 h-[2px] origin-left scale-x-0 bg-[#D91E2A] transition-transform duration-300 ease-out group-hover:scale-x-100"
+                  className="absolute top-0 right-0 left-0 h-[2px] origin-left scale-x-0 bg-gradient-racing-bar transition-transform duration-300 ease-out group-hover:scale-x-100"
                 />
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <span className="font-mono text-xs text-zinc-400">02. Coaching &amp; Testing</span>
@@ -116,7 +118,7 @@ export function ProgramsSection() {
               >
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 right-0 left-0 h-[2px] origin-left scale-x-0 bg-[#D91E2A] transition-transform duration-300 ease-out group-hover:scale-x-100"
+                  className="absolute top-0 right-0 left-0 h-[2px] origin-left scale-x-0 bg-gradient-racing-bar transition-transform duration-300 ease-out group-hover:scale-x-100"
                 />
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <span className="font-mono text-xs text-zinc-400">

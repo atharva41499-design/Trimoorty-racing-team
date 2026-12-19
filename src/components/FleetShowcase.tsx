@@ -11,17 +11,20 @@ import {
 } from './MotionPrimitives';
 
 interface FleetShowcaseProps {
+  customFleet?: RaceMachine[];
   onSelectMachineForBooking: (machineName: string) => void;
 }
 
-export function FleetShowcase({ onSelectMachineForBooking }: FleetShowcaseProps) {
+export function FleetShowcase({ customFleet, onSelectMachineForBooking }: FleetShowcaseProps) {
   const [[selectedIndex, direction], setSelection] = useState<[number, number]>([0, 1]);
   const prefersReduced = useReducedMotion();
 
-  const activeCar = FLEET_MACHINES[selectedIndex] ?? FLEET_MACHINES[0];
+  const machines = customFleet && customFleet.length > 0 ? customFleet : FLEET_MACHINES;
+  const safeIndex = selectedIndex < machines.length ? selectedIndex : 0;
+  const activeCar = machines[safeIndex] ?? machines[0];
 
   const selectById = (id: RaceMachine['id']) => {
-    const nextIdx = FLEET_MACHINES.findIndex((m) => m.id === id);
+    const nextIdx = machines.findIndex((m) => m.id === id);
     if (nextIdx === -1) return;
     setSelection(([prev]) => {
       if (nextIdx === prev) return [prev, 1];
@@ -31,7 +34,7 @@ export function FleetShowcase({ onSelectMachineForBooking }: FleetShowcaseProps)
 
   const stepMachine = (delta: number) => {
     setSelection(([prev]) => {
-      const len = FLEET_MACHINES.length;
+      const len = machines.length;
       const next = (prev + delta + len) % len;
       return [next, delta >= 0 ? 1 : -1];
     });
@@ -52,21 +55,21 @@ export function FleetShowcase({ onSelectMachineForBooking }: FleetShowcaseProps)
           className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-end"
         >
           <div>
-            <p className="font-mono text-xs tracking-[0.18em] text-[#D91E2A] uppercase">
+            <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
               01. In The Cockpit
             </p>
-            <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
-              <MaskedReveal>Select A Race Machine</MaskedReveal>
+            <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight uppercase sm:text-5xl">
+              <MaskedReveal className="text-gradient-steel">Select A Race Machine</MaskedReveal>
             </h2>
             <p className="mt-3 max-w-2xl text-base text-zinc-400">
-              Instant-switch across all four race-prepped builds—INAC 3 Spec Maruti Esteem, INAC 3
-              Spec Maruti Zen, Stage 2 Skoda Laura vRS, and Formula LGBF1300—without losing a
-              frame.
+              Instant-switch across all race-prepped builds—INAC 3 Spec Maruti Esteem, INAC 3 Spec
+              Maruti Zen, Stage 2 Skoda Laura vRS, Formula LGBF1300, and any newly added fleet
+              entries.
             </p>
           </div>
 
           <span className="font-mono text-xs text-zinc-400 uppercase tabular-nums">
-            04 Machines Ready
+            {String(machines.length).padStart(2, '0')} Machines Ready
           </span>
         </motion.div>
 
@@ -76,7 +79,7 @@ export function FleetShowcase({ onSelectMachineForBooking }: FleetShowcaseProps)
           role="tablist"
           aria-label="Select race machine"
         >
-          {FLEET_MACHINES.map((car) => {
+          {machines.map((car) => {
             const active = car.id === activeCar.id;
             return (
               <motion.button
@@ -245,14 +248,16 @@ export function FleetShowcase({ onSelectMachineForBooking }: FleetShowcaseProps)
 
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
                 <div className="flex items-center gap-3 font-mono text-xs text-zinc-400 tabular-nums">
-                  <span>Machine {activeCar.index} of 04</span>
+                  <span>
+                    Machine {activeCar.index} of {String(machines.length).padStart(2, '0')}
+                  </span>
                 </div>
                 <motion.button
                   type="button"
                   onClick={() => onSelectMachineForBooking(activeCar.bookingOption)}
                   whileHover={prefersReduced ? undefined : { y: -1 }}
                   whileTap={prefersReduced ? undefined : { scale: 0.97 }}
-                  className="group relative inline-flex shrink-0 cursor-pointer items-center gap-2 overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-6 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#B81621]"
+                  className="group relative inline-flex shrink-0 cursor-pointer items-center gap-2 overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-6 py-3 font-display text-base font-bold tracking-wider text-white uppercase shadow-[0_12px_28px_-12px_rgba(217,30,42,0.75)] transition-opacity duration-150 hover:opacity-95"
                 >
                   <ButtonSheen />
                   <span className="relative z-10">Book {activeCar.filterLabel}</span>
@@ -269,7 +274,11 @@ export function FleetShowcase({ onSelectMachineForBooking }: FleetShowcaseProps)
                 className="pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-16 bg-gradient-to-r from-[#09090D] to-transparent lg:block"
               />
 
-              <AnimatedCarGraphic carKey={activeCar.id} direction={direction} />
+              <AnimatedCarGraphic
+                carKey={activeCar.id}
+                direction={direction}
+                machines={machines}
+              />
 
               {/* Quick Cycle Controls */}
               <div className="absolute top-4 right-4 z-30 flex items-center gap-1.5">

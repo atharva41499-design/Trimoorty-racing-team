@@ -33,6 +33,34 @@
   }
 }
 
+@layer utilities {
+  .text-gradient-racing {
+    background-image: linear-gradient(100deg, #ff3b47 0%, #d91e2a 42%, #ff7a1a 78%, #f5b041 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-gradient-steel {
+    background-image: linear-gradient(180deg, #ffffff 0%, #e4e4e7 52%, #9ca3af 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .bg-gradient-racing {
+    background-image: linear-gradient(105deg, #b81621 0%, #d91e2a 48%, #f97316 100%);
+  }
+
+  .bg-gradient-racing-bar {
+    background-image: linear-gradient(90deg, #d91e2a 0%, #f43f5e 45%, #f97316 80%, #fbbf24 100%);
+  }
+
+  .surface-gradient-card {
+    background-image: linear-gradient(145deg, rgba(22, 16, 22, 0.96) 0%, rgba(11, 11, 16, 0.98) 52%, rgba(8, 12, 20, 0.98) 100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

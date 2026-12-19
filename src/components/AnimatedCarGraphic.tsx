@@ -13,9 +13,14 @@ import { RACE_EASE, SNAP_EASE } from './MotionPrimitives';
 interface AnimatedCarGraphicProps {
   carKey: RaceMachine['id'];
   direction?: number;
+  machines?: RaceMachine[];
 }
 
-export function AnimatedCarGraphic({ carKey, direction = 1 }: AnimatedCarGraphicProps) {
+export function AnimatedCarGraphic({
+  carKey,
+  direction = 1,
+  machines = FLEET_MACHINES,
+}: AnimatedCarGraphicProps) {
   const prefersReduced = useReducedMotion();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [failedIds, setFailedIds] = useState<Record<string, boolean>>({});
@@ -49,7 +54,8 @@ export function AnimatedCarGraphic({ carKey, direction = 1 }: AnimatedCarGraphic
     pointerY.set(0.5);
   };
 
-  const activeIdx = FLEET_MACHINES.findIndex((m) => m.id === carKey);
+  const list = machines.length > 0 ? machines : FLEET_MACHINES;
+  const activeIdx = list.findIndex((m) => m.id === carKey);
   const dir = direction >= 0 ? 1 : -1;
 
   return (
@@ -161,7 +167,7 @@ export function AnimatedCarGraphic({ carKey, direction = 1 }: AnimatedCarGraphic
         }
         className="relative h-full w-full [transform-style:preserve-3d]"
       >
-        {FLEET_MACHINES.map((car, idx) => {
+        {list.map((car, idx) => {
           const isActive = car.id === carKey;
           const relOffset = idx < activeIdx ? -1 : 1;
           const inactiveX = dir > 0 ? relOffset * -64 : relOffset * 64;
@@ -205,7 +211,7 @@ export function AnimatedCarGraphic({ carKey, direction = 1 }: AnimatedCarGraphic
               {failedIds[car.id] ? (
                 <div className="flex h-full w-full flex-col items-center justify-center border border-white/10 bg-zinc-950 p-8 text-center">
                   <span className="font-mono text-xs tracking-widest text-[#D91E2A] uppercase">
-                    {car.index} / 04
+                    {car.index} / {String(list.length).padStart(2, '0')}
                   </span>
                   <p className="mt-2 font-display text-2xl font-bold text-white uppercase">
                     {car.name}

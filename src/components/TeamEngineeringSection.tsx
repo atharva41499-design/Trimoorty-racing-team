@@ -6,9 +6,19 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { MaskedReveal, RACE_EASE, ScrollDepthStage } from './MotionPrimitives';
+import type { AboutContent } from '../data/siteContent';
+import {
+  MaskedReveal,
+  RACE_EASE,
+  renderBoldDrivers,
+  ScrollDepthStage,
+} from './MotionPrimitives';
 
-export function TeamEngineeringSection() {
+interface TeamEngineeringSectionProps {
+  about: AboutContent;
+}
+
+export function TeamEngineeringSection({ about }: TeamEngineeringSectionProps) {
   const prefersReduced = useReducedMotion();
   const emblemRef = useRef<HTMLDivElement | null>(null);
 
@@ -35,11 +45,20 @@ export function TeamEngineeringSection() {
   return (
     <section
       id="team"
-      className="relative border-b border-white/10 bg-[#07070A]/90 py-24"
+      className="relative overflow-hidden border-b border-white/10 bg-[#07070A]/92 py-24"
     >
-      <div className="mx-auto max-w-[1320px] px-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 -left-24 h-80 w-80 -translate-y-1/2 rounded-full bg-[#D91E2A]/12 blur-[120px]"
+      />
+      <div className="relative z-10 mx-auto max-w-[1320px] px-6">
         <ScrollDepthStage>
-          <div className="grid grid-cols-1 items-stretch gap-8 border border-white/10 bg-[#0B0B10] p-8 sm:p-10 lg:grid-cols-12">
+          <div className="relative grid grid-cols-1 items-stretch gap-8 overflow-hidden border border-white/12 surface-gradient-card p-8 sm:p-10 lg:grid-cols-12">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-racing-bar opacity-80"
+            />
+
             {/* Left: Official Team Emblem Block with 3D Tilt & Precision Rings */}
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 18 }}
@@ -49,13 +68,13 @@ export function TeamEngineeringSection() {
               onPointerMove={handlePointerMove}
               onPointerLeave={handlePointerLeave}
               ref={emblemRef}
-              className="group relative flex flex-col justify-between overflow-hidden border border-white/10 bg-black p-8 [perspective:900px] lg:col-span-5"
+              className="group relative flex flex-col justify-between overflow-hidden border border-white/10 bg-black/90 p-8 [perspective:900px] lg:col-span-5"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <span className="font-mono text-xs font-medium text-[#D91E2A] uppercase">
-                  Pune, Maharashtra
+                <span className="font-mono text-xs font-semibold text-gradient-racing uppercase">
+                  {about.locationBadge}
                 </span>
-                <span className="font-mono text-xs text-zinc-400">FMSCI Motorsport</span>
+                <span className="font-mono text-xs text-zinc-400">{about.sanctionBadge}</span>
               </div>
 
               <div className="relative my-8 flex items-center justify-center py-6">
@@ -63,7 +82,7 @@ export function TeamEngineeringSection() {
                   <motion.svg
                     aria-hidden="true"
                     viewBox="0 0 220 220"
-                    className="pointer-events-none absolute h-52 w-52 text-white/15 transition-colors duration-300 group-hover:text-[#D91E2A]/60"
+                    className="pointer-events-none absolute h-52 w-52 text-white/15 transition-colors duration-300 group-hover:text-rose-500/55"
                     animate={{ rotate: 360 }}
                     transition={{ duration: 38, repeat: Infinity, ease: 'linear' }}
                   >
@@ -92,7 +111,7 @@ export function TeamEngineeringSection() {
                   style={prefersReduced ? undefined : { rotateX, rotateY }}
                   whileHover={prefersReduced ? undefined : { scale: 1.05 }}
                   transition={{ duration: 0.25, ease: RACE_EASE }}
-                  className="relative z-10 flex h-36 w-56 items-center justify-center border border-white/15 bg-white p-5 shadow-[0_20px_45px_-18px_rgba(217,30,42,0.45)] transition-colors duration-300 group-hover:border-[#D91E2A]"
+                  className="relative z-10 flex h-36 w-56 items-center justify-center border border-white/20 bg-white p-5 shadow-[0_20px_50px_-18px_rgba(249,115,22,0.35),0_12px_32px_-14px_rgba(217,30,42,0.55)] transition-colors duration-300 group-hover:border-[#D91E2A]"
                 >
                   <img
                     src="/logo.png"
@@ -104,25 +123,18 @@ export function TeamEngineeringSection() {
               </div>
 
               <div className="space-y-2 border-t border-white/10 pt-4 font-mono text-xs text-zinc-400">
-                <div className="flex justify-between gap-4">
-                  <span>Drivers</span>
-                  <span className="text-right text-zinc-300">
-                    <strong className="font-bold text-white">Aditya Mahale</strong> ·{' '}
-                    <strong className="font-bold text-white">Vineet Mane</strong>
-                  </span>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <span>Disciplines</span>
-                  <span className="font-medium text-white">Rally · Sprint · Formula · Drag</span>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <span>Tuner Trophy</span>
-                  <span className="font-medium text-white">Late M.R. Rajkumar Memorial</span>
-                </div>
+                {about.metaRows.map((row) => (
+                  <div key={row.id} className="flex justify-between gap-4">
+                    <span className="shrink-0">{row.label}</span>
+                    <span className="text-right text-zinc-200">
+                      {renderBoldDrivers(row.value)}
+                    </span>
+                  </div>
+                ))}
               </div>
             </motion.div>
 
-            {/* Right: About The Team */}
+            {/* Right: Fully Admin-Editable About Us Content */}
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -131,72 +143,52 @@ export function TeamEngineeringSection() {
               className="flex flex-col justify-between lg:col-span-7 lg:pl-4"
             >
               <div>
-                <p className="font-mono text-xs tracking-[0.18em] text-[#D91E2A] uppercase">
-                  04. About The Team
+                <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
+                  {about.eyebrow}
                 </p>
-                <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
-                  <MaskedReveal>Pune Motorsport Operations &amp; Tuning</MaskedReveal>
+                <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight uppercase sm:text-5xl">
+                  <MaskedReveal className="text-gradient-steel">{about.headline}</MaskedReveal>
                 </h2>
 
-                <p className="mt-5 text-base leading-relaxed text-zinc-300">
-                  Trimoorty Racing Team operates out of Pune, Maharashtra—competing across FMSCI
-                  rallies, hill climbs, autocross, tarmac sprints, off-road dirt drags, and national
-                  open-wheel Formula LGBF1300 grids.
+                <p className="mt-5 text-base leading-relaxed text-zinc-200">
+                  {renderBoldDrivers(about.leadParagraph)}
                 </p>
-                <p className="mt-4 text-sm leading-relaxed text-zinc-400">
-                  Recognized as <strong className="font-bold text-white">3× INRC Champions</strong>{' '}
-                  and winners of The Late M.R. Rajkumar Memorial Tuner Trophy at Precision Play II in
-                  Pune (with <strong className="font-bold text-white">Aditya Mahale</strong> sweeping
-                  Fastest Overall 4W), the team actively campaigns the CTR JK Tyre FMSCI INCRC
-                  Novice Cup 1300 at Kari Motor Speedway alongside Delta Speeds—fielding #24{' '}
-                  <strong className="font-bold text-white">Vineet Mane</strong> under mentor Ankur
-                  Mirkale, running Trimoorty Racing Team Media × Delta Speeds, and serving as the
-                  official &ldquo;Powered By&rdquo; partner for Dirt Drag 2026 at Aamby Valley Air
-                  Strip.
-                </p>
-              </div>
-
-              <div className="mt-8 grid grid-cols-1 gap-4 border-t border-white/10 pt-6 sm:grid-cols-3">
-                {[
-                  {
-                    title: 'Performance Tuning',
-                    sub: 'INAC 3 · Stage 2 · Tuner Trophy',
-                    accent: false,
-                  },
-                  {
-                    title: 'Delta Speeds · F1300',
-                    sub: 'INCRC Novice Cup 1300 & Media',
-                    accent: false,
-                  },
-                  {
-                    title: 'Dirt Drag & FMSCI',
-                    sub: 'Aamby Valley · Kari · Khadakwasla',
-                    accent: true,
-                  },
-                ].map((item, idx) => (
-                  <motion.div
-                    key={item.title}
-                    initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.3 }}
-                    transition={{ duration: 0.36, delay: 0.14 + idx * 0.06, ease: RACE_EASE }}
-                    className="group/item relative pt-2"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 right-0 left-0 h-[2px] origin-left scale-x-0 bg-[#D91E2A] transition-transform duration-300 ease-out group-hover/item:scale-x-100"
-                    />
-                    <div
-                      className={`font-display text-2xl font-bold uppercase ${
-                        item.accent ? 'text-[#D91E2A]' : 'text-white'
-                      }`}
-                    >
-                      {item.title}
-                    </div>
-                    <div className="mt-0.5 font-mono text-xs text-zinc-400">{item.sub}</div>
-                  </motion.div>
+                {about.bodyParagraphs.map((para, idx) => (
+                  <p key={idx} className="mt-4 text-sm leading-relaxed text-zinc-400">
+                    {renderBoldDrivers(para)}
+                  </p>
                 ))}
               </div>
+
+              {about.pillars.length > 0 && (
+                <div className="mt-8 grid grid-cols-1 gap-4 border-t border-white/10 pt-6 sm:grid-cols-3">
+                  {about.pillars.map((item, idx) => (
+                    <motion.div
+                      key={item.id}
+                      initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.3 }}
+                      transition={{ duration: 0.36, delay: 0.14 + idx * 0.06, ease: RACE_EASE }}
+                      className="group/item relative pt-3"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0 right-0 left-0 h-[2px] origin-left scale-x-0 bg-gradient-racing-bar transition-transform duration-300 ease-out group-hover/item:scale-x-100"
+                      />
+                      <div
+                        className={`font-display text-2xl font-bold uppercase ${
+                          item.accent ? 'text-gradient-racing' : 'text-white'
+                        }`}
+                      >
+                        {item.title}
+                      </div>
+                      <div className="mt-0.5 font-mono text-xs text-zinc-400">
+                        {item.subtitle}
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
             </motion.div>
           </div>
         </ScrollDepthStage>

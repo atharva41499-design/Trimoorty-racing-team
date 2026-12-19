@@ -43,7 +43,11 @@ export function RevDSection() {
     >
       <div className="mx-auto max-w-[1320px] px-6">
         <ScrollDepthStage>
-          <div className="relative overflow-hidden border border-white/15 bg-[#0B111A] p-8 sm:p-12">
+          <div className="relative overflow-hidden border border-white/15 bg-gradient-to-br from-[#0F1724] via-[#0B111A] to-[#12090D] p-8 sm:p-12">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[2px] bg-gradient-racing-bar opacity-80"
+            />
             {/* Subtle rotating mechanical gear-ring geometry in top-right backdrop */}
             {!prefersReduced && (
               <motion.svg
@@ -92,7 +96,7 @@ export function RevDSection() {
                 transition={{ duration: 0.5, ease: RACE_EASE }}
                 className="lg:col-span-5"
               >
-                <p className="font-mono text-xs tracking-[0.18em] text-[#D91E2A] uppercase">
+                <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
                   05. Curating Motorsport Passion
                 </p>
 
@@ -137,7 +141,7 @@ export function RevDSection() {
                     whileHover={prefersReduced ? undefined : { y: -2 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.97 }}
                     transition={{ duration: 0.16, ease: RACE_EASE }}
-                    className="group relative inline-flex shrink-0 items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-7 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#B81621]"
+                    className="group relative inline-flex shrink-0 items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-7 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase shadow-[0_12px_28px_-12px_rgba(217,30,42,0.75)] transition-opacity duration-150 hover:opacity-95"
                   >
                     <ButtonSheen />
                     <span className="relative z-10">Open REV&apos;D Platform</span>

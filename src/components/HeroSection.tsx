@@ -91,8 +91,16 @@ export function HeroSection({ onExploreFleet, onConfigureSeat }: HeroSectionProp
     <section
       ref={sectionRef}
       id="top"
-      className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-[#050507]/35 via-[#050507]/55 to-[#050507]/90 pt-[68px]"
+      className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-[#050507]/35 via-[#09060A]/60 to-[#050507]/92 pt-[68px]"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-24 left-1/4 h-[28rem] w-[28rem] rounded-full bg-[#D91E2A]/14 blur-[140px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-1/4 bottom-20 h-72 w-72 rounded-full bg-amber-500/8 blur-[120px]"
+      />
       <div className="relative mx-auto grid max-w-[1320px] grid-cols-1 items-stretch gap-10 px-6 py-12 [perspective:1400px] lg:grid-cols-12 lg:py-16">
         {/* Left: Crisp Dark Editorial Typography over Live 3D WebGL Track */}
         <motion.div
@@ -133,7 +141,7 @@ export function HeroSection({ onExploreFleet, onConfigureSeat }: HeroSectionProp
               </span>
               <span className="relative block overflow-hidden">
                 <motion.span
-                  className="inline-block text-[#D91E2A]"
+                  className="inline-block pr-2 text-gradient-racing"
                   initial={prefersReduced ? false : { y: '108%' }}
                   animate={{ y: '0%' }}
                   transition={{ duration: 0.65, delay: 0.16, ease: RACE_EASE }}
@@ -144,7 +152,7 @@ export function HeroSection({ onExploreFleet, onConfigureSeat }: HeroSectionProp
                     initial={prefersReduced ? false : { scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{ duration: 0.55, delay: 0.45, ease: RACE_EASE }}
-                    className="mt-1 block h-[3px] w-full origin-left bg-[#D91E2A]"
+                    className="mt-1 block h-[3px] w-full origin-left bg-gradient-racing-bar"
                   />
                 </motion.span>
               </span>
@@ -176,7 +184,7 @@ export function HeroSection({ onExploreFleet, onConfigureSeat }: HeroSectionProp
                 whileHover={prefersReduced ? undefined : { y: -2 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.97 }}
                 transition={{ duration: 0.16, ease: RACE_EASE }}
-                className="group relative inline-flex shrink-0 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-7 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#B81621]"
+                className="group relative inline-flex shrink-0 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-7 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase shadow-[0_14px_34px_-12px_rgba(217,30,42,0.85)] transition-opacity duration-150 hover:opacity-95"
               >
                 <ButtonSheen />
                 <span className="relative z-10">Explore 4-Car Fleet</span>

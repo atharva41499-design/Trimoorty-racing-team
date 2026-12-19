@@ -148,17 +148,27 @@ export function ButtonSheen({ className = '' }: ButtonSheenProps) {
 }
 
 /**
- * Safely renders driver names Aditya Mahale and Vineet Mane in bold without raw HTML.
+ * Safely renders driver names Aditya Mahale and Vineet Mane in bold
+ * and supports simple **bold** inline emphasis without raw HTML.
  */
-export function renderBoldDrivers(text: string): React.ReactNode {
-  const parts = text.split(/(Aditya Mahale|Vineet Mane)/g);
-  return parts.map((part, idx) =>
-    part === 'Aditya Mahale' || part === 'Vineet Mane' ? (
-      <strong key={idx} className="font-bold text-white">
-        {part}
-      </strong>
-    ) : (
-      <Fragment key={idx}>{part}</Fragment>
-    )
-  );
+export function renderBoldDrivers(text?: string | null): React.ReactNode {
+  if (typeof text !== 'string' || !text) return null;
+  const tokens = text.split(/(\*\*[^*]+\*\*|Aditya Mahale|Vineet Mane)/g);
+  return tokens.map((part, idx) => {
+    if (part === 'Aditya Mahale' || part === 'Vineet Mane') {
+      return (
+        <strong key={idx} className="font-bold text-white">
+          {part}
+        </strong>
+      );
+    }
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <Fragment key={idx}>{part}</Fragment>;
+  });
 }

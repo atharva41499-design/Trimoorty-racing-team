@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Lock, Menu, X } from 'lucide-react';
 import {
   AnimatePresence,
   motion,
@@ -12,17 +12,18 @@ import { ButtonSheen, RACE_EASE } from './MotionPrimitives';
 
 interface TopBarProps {
   onBookClick: () => void;
+  onAdminClick: () => void;
 }
 
 const NAV_LINKS = [
   { href: '#fleet', label: 'Fleet' },
   { href: '#programs', label: 'Programs' },
-  { href: '#pedigree', label: 'Results' },
-  { href: '#team', label: 'Team' },
+  { href: '#milestones', label: 'Milestones' },
+  { href: '#team', label: 'About' },
   { href: '#revd', label: "REV'D" },
 ];
 
-export function TopBar({ onBookClick }: TopBarProps) {
+export function TopBar({ onBookClick, onAdminClick }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const prefersReduced = useReducedMotion();
@@ -90,11 +91,23 @@ export function TopBar({ onBookClick }: TopBarProps) {
         <div className="flex shrink-0 items-center gap-3">
           <motion.button
             type="button"
+            onClick={onAdminClick}
+            whileHover={prefersReduced ? undefined : { y: -1 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+            transition={{ duration: 0.16, ease: RACE_EASE }}
+            className="group relative hidden shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-sm border border-white/20 bg-white/[0.04] px-3.5 py-2.5 font-mono text-xs font-semibold text-zinc-200 uppercase transition-colors duration-150 hover:border-amber-400/60 hover:bg-white/[0.08] md:inline-flex"
+          >
+            <Lock className="h-3.5 w-3.5 text-amber-400" />
+            <span>Admin</span>
+          </motion.button>
+
+          <motion.button
+            type="button"
             onClick={onBookClick}
             whileHover={prefersReduced ? undefined : { y: -1 }}
             whileTap={prefersReduced ? undefined : { scale: 0.97 }}
             transition={{ duration: 0.16, ease: RACE_EASE }}
-            className="group relative hidden shrink-0 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-2.5 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#B81621] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D91E2A] md:inline-flex"
+            className="group relative hidden shrink-0 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-5 py-2.5 font-display text-sm font-bold tracking-wider text-white uppercase shadow-[0_10px_28px_-10px_rgba(217,30,42,0.75)] transition-opacity duration-150 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D91E2A] md:inline-flex"
           >
             <ButtonSheen />
             <span className="relative z-10">Book Track Seat</span>
@@ -112,12 +125,12 @@ export function TopBar({ onBookClick }: TopBarProps) {
         </div>
       </div>
 
-      {/* Scroll-linked Race Progress Line */}
+      {/* Scroll-linked Race Gradient Progress Line */}
       {!prefersReduced && (
         <motion.div
           aria-hidden="true"
           style={{ scaleX: smoothProgress }}
-          className="h-[2px] w-full origin-left bg-[#D91E2A]"
+          className="h-[2px] w-full origin-left bg-gradient-racing-bar"
         />
       )}
 
@@ -149,9 +162,19 @@ export function TopBar({ onBookClick }: TopBarProps) {
                 type="button"
                 onClick={() => {
                   setMobileOpen(false);
+                  onAdminClick();
+                }}
+                className="mt-2 w-full cursor-pointer rounded-sm border border-white/20 bg-white/5 px-5 py-3 font-mono text-xs font-bold text-zinc-200 uppercase"
+              >
+                Admin Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
                   onBookClick();
                 }}
-                className="mt-2 w-full cursor-pointer rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase"
+                className="mt-1 w-full cursor-pointer rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase"
               >
                 Book Track Seat
               </button>

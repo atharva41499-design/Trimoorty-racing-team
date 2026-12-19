@@ -1,7 +1,7 @@
 export type FleetFilterKey = 'all' | 'esteem' | 'zen' | 'laura' | 'formula';
 
 export interface RaceMachine {
-  id: Exclude<FleetFilterKey, 'all'>;
+  id: string;
   index: string;
   filterLabel: string;
   name: string;

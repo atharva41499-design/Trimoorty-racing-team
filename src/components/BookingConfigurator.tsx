@@ -10,13 +10,17 @@ import {
 
 interface BookingConfiguratorProps {
   preselectedMachine: string;
+  fleetOptions?: string[];
 }
 
-const MACHINE_OPTIONS = [
+const DEFAULT_MACHINE_OPTIONS = [
   'INAC 3 Spec Maruti Esteem',
   'INAC 3 Spec Zen',
   'Stage 2 Skoda Laura VRS',
   'Formula LGBF1300',
+];
+
+const EXTRA_SERVICE_OPTIONS = [
   'Performance Tuning & Build',
   'Sponsorship / Partnership',
 ];
@@ -48,7 +52,16 @@ const TARGET_EVENTS = [
   'Private Track Testing',
 ];
 
-export function BookingConfigurator({ preselectedMachine }: BookingConfiguratorProps) {
+export function BookingConfigurator({
+  preselectedMachine,
+  fleetOptions,
+}: BookingConfiguratorProps) {
+  const MACHINE_OPTIONS = Array.from(
+    new Set([
+      ...(fleetOptions && fleetOptions.length > 0 ? fleetOptions : DEFAULT_MACHINE_OPTIONS),
+      ...EXTRA_SERVICE_OPTIONS,
+    ])
+  );
   const [machine, setMachine] = useState(preselectedMachine || MACHINE_OPTIONS[0]);
   const [tier, setTier] = useState(SUPPORT_TIERS[1].id);
   const [eventTarget, setEventTarget] = useState(TARGET_EVENTS[0]);
@@ -114,11 +127,11 @@ export function BookingConfigurator({ preselectedMachine }: BookingConfiguratorP
           transition={{ duration: 0.45, ease: RACE_EASE }}
           className="max-w-2xl"
         >
-          <p className="font-mono text-xs tracking-[0.18em] text-[#D91E2A] uppercase">
+          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
             06. Limited Seats · Register Today
           </p>
-          <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
-            <MaskedReveal>Book Your Seat Or Build</MaskedReveal>
+          <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight uppercase sm:text-5xl">
+            <MaskedReveal className="text-gradient-steel">Book Your Seat Or Build</MaskedReveal>
           </h2>
           <p className="mt-3 text-base text-zinc-400">
             Reach out directly by call, WhatsApp, or email to reserve a race car or schedule a
@@ -367,7 +380,7 @@ export function BookingConfigurator({ preselectedMachine }: BookingConfiguratorP
                     type="submit"
                     whileHover={prefersReduced ? undefined : { y: -1 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621]"
+                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase shadow-[0_12px_28px_-12px_rgba(217,30,42,0.75)] transition-opacity hover:opacity-95"
                   >
                     <ButtonSheen />
                     <span className="relative z-10">Prepare Inquiry</span>
