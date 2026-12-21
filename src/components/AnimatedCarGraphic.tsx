@@ -1,290 +1,638 @@
-import { useRef, useState } from 'react';
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { FLEET_MACHINES, type RaceMachine } from '../data/fleetData';
-import { RACE_EASE, SNAP_EASE } from './MotionPrimitives';
 
 interface AnimatedCarGraphicProps {
   carKey: RaceMachine['id'];
   direction?: number;
   machines?: RaceMachine[];
+  onCycleCar?: () => void;
+}
+
+interface MatrixPointMap {
+  count: number;
+  xs: Float32Array;
+  ys: Float32Array;
+  zs: Float32Array;
+  lums: Uint8Array;
+}
+
+interface DotPool {
+  count: number;
+  sx: Float32Array;
+  sy: Float32Array;
+  sz: Float32Array;
+  mx: Float32Array;
+  my: Float32Array;
+  mz: Float32Array;
+  tx: Float32Array;
+  ty: Float32Array;
+  tz: Float32Array;
+  slum: Uint8Array;
+  tlum: Uint8Array;
+  sAlpha: Float32Array;
+  tAlpha: Float32Array;
+  delay: Float32Array;
+  cx: Float32Array;
+  cy: Float32Array;
+  cz: Float32Array;
+  clum: Float32Array;
+  cAlpha: Float32Array;
+}
+
+// 3px 3D dot-matrix spacing gives crisp monochrome point-cloud density with depth separation
+const CELL = 3;
+const MORPH_FLIGHT_MS = 1850;
+const MORPH_STAGGER_MS = 380;
+const FOV = 920;
+
+const IS_LITTLE_ENDIAN = (() => {
+  const buf = new ArrayBuffer(4);
+  new Uint32Array(buf)[0] = 0x11223344;
+  return new Uint8Array(buf)[0] === 0x44;
+})();
+
+function packMono(lum: number): number {
+  const v = Math.min(255, Math.max(0, lum | 0));
+  if (IS_LITTLE_ENDIAN) {
+    return (0xff << 24) | (v << 16) | (v << 8) | v;
+  }
+  return (v << 24) | (v << 16) | (v << 8) | 0xff;
+}
+
+const BLACK_U32 = packMono(0);
+
+function sampleCarTo3DMatrix(
+  img: HTMLImageElement,
+  width: number,
+  height: number
+): MatrixPointMap | null {
+  if (width < 40 || height < 40 || !img.naturalWidth || !img.naturalHeight) {
+    return null;
+  }
+
+  const offscreen = document.createElement('canvas');
+  offscreen.width = width;
+  offscreen.height = height;
+  const octx = offscreen.getContext('2d', { willReadFrequently: true });
+  if (!octx) return null;
+
+  const padX = Math.max(12, Math.round(width * 0.03));
+  const padY = Math.max(14, Math.round(height * 0.05));
+  const availW = width - padX * 2;
+  const availH = height - padY * 2;
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const stageRatio = availW / availH;
+
+  let drawW = availW;
+  let drawH = availH;
+  if (imgRatio > stageRatio) {
+    drawH = availW / imgRatio;
+  } else {
+    drawW = availH * imgRatio;
+  }
+
+  const dx = Math.round((width - drawW) / 2);
+  const dy = Math.round((height - drawH) * 0.56);
+
+  octx.fillStyle = '#000000';
+  octx.fillRect(0, 0, width, height);
+  octx.drawImage(img, dx, dy, drawW, drawH);
+
+  let data: Uint8ClampedArray;
+  try {
+    data = octx.getImageData(0, 0, width, height).data;
+  } catch {
+    return null;
+  }
+
+  const cols = Math.floor(width / CELL);
+  const rows = Math.floor(height / CELL);
+  const maxEst = cols * rows;
+
+  const tmpX = new Float32Array(maxEst);
+  const tmpY = new Float32Array(maxEst);
+  const tmpZ = new Float32Array(maxEst);
+  const tmpLum = new Uint8Array(maxEst);
+
+  const centerX = width * 0.5;
+  const centerY = height * 0.54;
+  let count = 0;
+
+  for (let gy = CELL; gy < height - CELL; gy += CELL) {
+    for (let gx = CELL; gx < width - CELL; gx += CELL) {
+      const idx = (gy * width + gx) * 4;
+      const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+
+      if (lum < 12) continue;
+
+      // Subtle neighboring contrast check highlights clean stipple contours
+      const idxR = (gy * width + gx + 1) * 4;
+      const idxD = ((gy + 1) * width + gx) * 4;
+      const lumR = 0.299 * data[idxR] + 0.587 * data[idxR + 1] + 0.114 * data[idxR + 2];
+      const lumD = 0.299 * data[idxD] + 0.587 * data[idxD + 1] + 0.114 * data[idxD + 2];
+      const edge = Math.abs(lum - lumR) + Math.abs(lum - lumD);
+
+      const relX = gx - centerX;
+      const relY = gy - centerY;
+
+      // Volumetric 3D depth relief curving forward toward the cockpit & wheel arches
+      const normX = relX / Math.max(drawW * 0.5, 1);
+      const bodyDome = Math.cos(Math.min(Math.max(normX, -1.2), 1.2) * 1.1) * 38;
+      const zRelief = bodyDome + ((lum - 85) / 255) * 34 + (edge > 22 ? 10 : 0);
+
+      // Equalize midtone stipple brightness with Formula LGBF1300 wireframe clarity
+      const mono = Math.min(255, Math.round(Math.pow(lum / 255, 0.85) * 238 + edge * 0.28));
+
+      tmpX[count] = relX;
+      tmpY[count] = relY;
+      tmpZ[count] = zRelief;
+      tmpLum[count] = mono;
+      count++;
+    }
+  }
+
+  return {
+    count,
+    xs: tmpX.slice(0, count),
+    ys: tmpY.slice(0, count),
+    zs: tmpZ.slice(0, count),
+    lums: tmpLum.slice(0, count),
+  };
 }
 
 export function AnimatedCarGraphic({
   carKey,
   direction = 1,
   machines = FLEET_MACHINES,
+  onCycleCar,
 }: AnimatedCarGraphicProps) {
   const prefersReduced = useReducedMotion();
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const [failedIds, setFailedIds] = useState<Record<string, boolean>>({});
-  const [isHovered, setIsHovered] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const pointerX = useMotionValue(0.5);
-  const pointerY = useMotionValue(0.5);
+  const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [imageVersion, setImageVersion] = useState(0);
+  const [useStaticFallback, setUseStaticFallback] = useState(false);
+  const [failedImage, setFailedImage] = useState(false);
 
-  const smoothX = useSpring(pointerX, { stiffness: 190, damping: 24, mass: 0.55 });
-  const smoothY = useSpring(pointerY, { stiffness: 190, damping: 24, mass: 0.55 });
+  const loadedImgsRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const matrixCacheRef = useRef<Map<string, MatrixPointMap>>(new Map());
+  const poolRef = useRef<DotPool | null>(null);
+  const pointerNormRef = useRef<{
+    x: number;
+    y: number;
+    px: number;
+    py: number;
+    active: boolean;
+  }>({
+    x: 0,
+    y: 0,
+    px: 0,
+    py: 0,
+    active: false,
+  });
+  const morphStartRef = useRef<number>(0);
+  const hasRenderedFirstRef = useRef(false);
+  const rafRef = useRef<number>(0);
 
-  const rotateY = useTransform(smoothX, [0, 1], [-5.5, 5.5]);
-  const rotateX = useTransform(smoothY, [0, 1], [4, -4]);
-  const parallaxX = useTransform(smoothX, [0, 1], [-12, 12]);
-  const parallaxY = useTransform(smoothY, [0, 1], [-8, 8]);
-  const spotX = useTransform(smoothX, [0, 1], ['15%', '85%']);
-  const spotY = useTransform(smoothY, [0, 1], ['15%', '85%']);
-  const spotlightGradient = useMotionTemplate`radial-gradient(300px circle at ${spotX} ${spotY}, rgba(217, 30, 42, 0.28), rgba(255, 255, 255, 0.09) 42%, transparent 74%)`;
+  const list = machines.length > 0 ? machines : FLEET_MACHINES;
+  const activeCar = list.find((m) => m.id === carKey) ?? list[0];
+  const dir = direction >= 0 ? 1 : -1;
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      const w = Math.round(rect.width);
+      const h = Math.round(rect.height);
+      if (w > 0 && h > 0) {
+        setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+        matrixCacheRef.current.clear();
+      }
+    };
+
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    list.forEach((car) => {
+      const cacheKey = `${car.id}::${car.image}`;
+      if (loadedImgsRef.current.has(cacheKey)) return;
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (cancelled) return;
+        loadedImgsRef.current.set(cacheKey, img);
+        setImageVersion((v) => v + 1);
+      };
+      img.onerror = () => {
+        if (cancelled) return;
+        if (car.id === activeCar?.id) {
+          setUseStaticFallback(true);
+        }
+      };
+      img.src = car.image;
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [list, activeCar?.id]);
+
+  useEffect(() => {
+    setFailedImage(false);
+  }, [activeCar?.id, activeCar?.image]);
+
+  // Configure slow 3D dot-matrix scatter & convergence transition
+  useEffect(() => {
+    if (prefersReduced || !activeCar || size.w < 40 || size.h < 40) return;
+
+    const imgKey = `${activeCar.id}::${activeCar.image}`;
+    const img = loadedImgsRef.current.get(imgKey);
+    if (!img) return;
+
+    const sampleKey = `${imgKey}::${size.w}x${size.h}`;
+    let map = matrixCacheRef.current.get(sampleKey);
+    if (!map) {
+      const computed = sampleCarTo3DMatrix(img, size.w, size.h);
+      if (!computed || computed.count === 0) {
+        setUseStaticFallback(true);
+        return;
+      }
+      map = computed;
+      matrixCacheRef.current.set(sampleKey, computed);
+    }
+
+    setUseStaticFallback(false);
+
+    const oldPool = poolRef.current;
+    const isInitialPaint = !hasRenderedFirstRef.current || !oldPool || oldPool.count === 0;
+    hasRenderedFirstRef.current = true;
+
+    const oldCount = oldPool ? oldPool.count : 0;
+    const targetCount = map.count;
+    const maxCount = Math.max(oldCount, targetCount);
+
+    // Subtle stratified shuffle pairs nearby chassis regions without jarring teleporting
+    const perm = new Uint32Array(targetCount);
+    for (let i = 0; i < targetCount; i++) perm[i] = i;
+    if (!isInitialPaint) {
+      for (let i = targetCount - 1; i > 0; i--) {
+        const j = (Math.random() * (i + 1)) | 0;
+        const tmp = perm[i];
+        perm[i] = perm[j];
+        perm[j] = tmp;
+      }
+    }
+
+    const next: DotPool = {
+      count: maxCount,
+      sx: new Float32Array(maxCount),
+      sy: new Float32Array(maxCount),
+      sz: new Float32Array(maxCount),
+      mx: new Float32Array(maxCount),
+      my: new Float32Array(maxCount),
+      mz: new Float32Array(maxCount),
+      tx: new Float32Array(maxCount),
+      ty: new Float32Array(maxCount),
+      tz: new Float32Array(maxCount),
+      slum: new Uint8Array(maxCount),
+      tlum: new Uint8Array(maxCount),
+      sAlpha: new Float32Array(maxCount),
+      tAlpha: new Float32Array(maxCount),
+      delay: new Float32Array(maxCount),
+      cx: new Float32Array(maxCount),
+      cy: new Float32Array(maxCount),
+      cz: new Float32Array(maxCount),
+      clum: new Float32Array(maxCount),
+      cAlpha: new Float32Array(maxCount),
+    };
+
+    const spreadW = size.w * 0.36;
+    const spreadH = size.h * 0.28;
+
+    for (let i = 0; i < maxCount; i++) {
+      const hasTarget = i < targetCount;
+      const hasOld = oldPool && i < oldCount;
+
+      if (isInitialPaint && hasTarget) {
+        const ti = perm[i];
+        next.sx[i] = next.tx[i] = next.cx[i] = map.xs[ti];
+        next.sy[i] = next.ty[i] = next.cy[i] = map.ys[ti];
+        next.sz[i] = next.tz[i] = next.cz[i] = map.zs[ti];
+        next.mx[i] = map.xs[ti];
+        next.my[i] = map.ys[ti];
+        next.mz[i] = map.zs[ti];
+        next.slum[i] = next.tlum[i] = next.clum[i] = map.lums[ti];
+        next.sAlpha[i] = next.tAlpha[i] = next.cAlpha[i] = 1;
+        next.delay[i] = 0;
+      } else {
+        const startX = hasOld ? oldPool.cx[i] : (Math.random() - 0.5) * size.w * 0.55;
+        const startY = hasOld ? oldPool.cy[i] : (Math.random() - 0.5) * size.h * 0.45;
+        const startZ = hasOld ? oldPool.cz[i] : (Math.random() - 0.5) * 180;
+        const startLum = hasOld ? Math.round(oldPool.clum[i]) : 160;
+        const startA = hasOld ? oldPool.cAlpha[i] : 0;
+
+        next.sx[i] = next.cx[i] = startX;
+        next.sy[i] = next.cy[i] = startY;
+        next.sz[i] = next.cz[i] = startZ;
+        next.slum[i] = startLum;
+        next.clum[i] = startLum;
+        next.sAlpha[i] = startA;
+        next.cAlpha[i] = startA;
+
+        if (hasTarget) {
+          const ti = perm[i];
+          const targX = map.xs[ti];
+          const targY = map.ys[ti];
+          const targZ = map.zs[ti];
+
+          next.tx[i] = targX;
+          next.ty[i] = targY;
+          next.tz[i] = targZ;
+          next.tlum[i] = map.lums[ti];
+          next.tAlpha[i] = 1;
+
+          // Graceful wave-like scatter waypoint in 3D space (not an explosive blast)
+          const waveAngle = Math.sin(startX * 0.015 + startY * 0.012) * Math.PI + Math.random() * 0.9;
+          const driftMag = 0.35 + Math.random() * 0.65;
+          next.mx[i] =
+            (startX + targX) * 0.5 +
+            Math.cos(waveAngle) * spreadW * driftMag * 0.5 +
+            dir * 32;
+          next.my[i] =
+            (startY + targY) * 0.5 +
+            Math.sin(waveAngle) * spreadH * driftMag * 0.5 -
+            14;
+          next.mz[i] = (startZ + targZ) * 0.5 + (Math.random() - 0.5) * 260;
+
+          // Slow organic left-to-right staggered start
+          const normPos = Math.min(Math.max((startX / (size.w * 0.85)) + 0.5, 0), 1);
+          next.delay[i] = normPos * (MORPH_STAGGER_MS * 0.65) + Math.random() * (MORPH_STAGGER_MS * 0.35);
+        } else {
+          // Unused surplus dots drift smoothly outward in 3D and fade cleanly
+          next.tx[i] = startX + (Math.random() - 0.5) * 220;
+          next.ty[i] = startY + (Math.random() - 0.5) * 140;
+          next.tz[i] = startZ - 160;
+          next.mx[i] = startX + (Math.random() - 0.5) * 140;
+          next.my[i] = startY - 30;
+          next.mz[i] = startZ + 90;
+          next.tlum[i] = 0;
+          next.tAlpha[i] = 0;
+          next.delay[i] = Math.random() * 140;
+        }
+      }
+    }
+
+    poolRef.current = next;
+    morphStartRef.current = isInitialPaint ? performance.now() - MORPH_FLIGHT_MS - MORPH_STAGGER_MS : performance.now();
+  }, [activeCar, size.w, size.h, imageVersion, dir, prefersReduced]);
+
+  // Continuous 3D Matrix Projection Loop (Monochrome Black & White Spherical Dots)
+  useEffect(() => {
+    if (prefersReduced || useStaticFallback || size.w < 40 || size.h < 40) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = size.w;
+    const H = size.h;
+    canvas.width = W;
+    canvas.height = H;
+
+    const imgData = ctx.createImageData(W, H);
+    const buf32 = new Uint32Array(imgData.data.buffer);
+    const centerX = W * 0.5;
+    const centerY = H * 0.54;
+
+    let yawSmooth = 0;
+    let pitchSmooth = 0;
+    let ptrX = centerX;
+    let ptrY = centerY;
+    let ptrWeight = 0;
+    let active = true;
+
+    const invTwoSigmaSq = 1 / (2 * 78 * 78);
+    const maxMagDistSq = 56000;
+
+    const render = (now: number) => {
+      if (!active) return;
+      const pool = poolRef.current;
+
+      buf32.fill(BLACK_U32);
+
+      // Gentle ambient 3D drift blended smoothly with cursor tilt + magnetic pull state
+      const pNorm = pointerNormRef.current;
+      const targetYaw = pNorm.active
+        ? pNorm.x * 0.14
+        : Math.sin(now * 0.00065) * 0.09;
+      const targetPitch = pNorm.active
+        ? -pNorm.y * 0.09
+        : Math.cos(now * 0.0005) * 0.04;
+
+      yawSmooth += (targetYaw - yawSmooth) * 0.06;
+      pitchSmooth += (targetPitch - pitchSmooth) * 0.06;
+
+      if (pNorm.active) {
+        ptrX += (pNorm.px - ptrX) * 0.14;
+        ptrY += (pNorm.py - ptrY) * 0.14;
+        ptrWeight += (1 - ptrWeight) * 0.12;
+      } else {
+        ptrWeight += (0 - ptrWeight) * 0.08;
+      }
+      const pullGain = ptrWeight * 0.24;
+
+      const cosY = Math.cos(yawSmooth);
+      const sinY = Math.sin(yawSmooth);
+      const cosP = Math.cos(pitchSmooth);
+      const sinP = Math.sin(pitchSmooth);
+
+      if (pool) {
+        const elapsed = now - morphStartRef.current;
+        const n = pool.count;
+        let maxRemainingAlive = 0;
+
+        for (let i = 0; i < n; i++) {
+          let u: number;
+          const localElapsed = elapsed - pool.delay[i];
+
+          if (localElapsed <= 0) {
+            u = 0;
+          } else if (localElapsed >= MORPH_FLIGHT_MS) {
+            u = 1;
+          } else {
+            const t = localElapsed / MORPH_FLIGHT_MS;
+            // Smooth cubic in-out velocity -> graceful scatter then slow magnetic landing with ZERO bounce
+            u = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          }
+
+          let px: number;
+          let py: number;
+          let pz: number;
+          let plum: number;
+          let pAlpha: number;
+
+          if (u >= 1) {
+            px = pool.tx[i];
+            py = pool.ty[i];
+            pz = pool.tz[i];
+            plum = pool.tlum[i];
+            pAlpha = pool.tAlpha[i];
+          } else if (u <= 0) {
+            px = pool.sx[i];
+            py = pool.sy[i];
+            pz = pool.sz[i];
+            plum = pool.slum[i];
+            pAlpha = pool.sAlpha[i];
+          } else {
+            const inv = 1 - u;
+            const b0 = inv * inv;
+            const b1 = 2 * inv * u;
+            const b2 = u * u;
+            px = b0 * pool.sx[i] + b1 * pool.mx[i] + b2 * pool.tx[i];
+            py = b0 * pool.sy[i] + b1 * pool.my[i] + b2 * pool.ty[i];
+            pz = b0 * pool.sz[i] + b1 * pool.mz[i] + b2 * pool.tz[i];
+            plum = pool.slum[i] + (pool.tlum[i] - pool.slum[i]) * u;
+            pAlpha = pool.sAlpha[i] + (pool.tAlpha[i] - pool.sAlpha[i]) * u;
+          }
+
+          pool.cx[i] = px;
+          pool.cy[i] = py;
+          pool.cz[i] = pz;
+          pool.clum[i] = plum;
+          pool.cAlpha[i] = pAlpha;
+
+          if (pool.tAlpha[i] > 0 || pAlpha > 0.02) {
+            maxRemainingAlive = i + 1;
+          }
+          if (pAlpha < 0.03) continue;
+
+          // 3D rotation around car origin (Y yaw then X pitch) + perspective depth projection
+          const rx = px * cosY - pz * sinY;
+          const rz1 = px * sinY + pz * cosY;
+          const ry = py * cosP - rz1 * sinP;
+          const rz = py * sinP + rz1 * cosP;
+
+          const denom = FOV - rz;
+          if (denom <= 60) continue;
+          const persp = FOV / denom;
+
+          let fx = centerX + rx * persp;
+          let fy = centerY + ry * persp;
+
+          // Subtle local magnetic attraction drawing nearby dots gently toward pointer
+          if (pullGain > 0.004) {
+            const dx = ptrX - fx;
+            const dy = ptrY - fy;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < maxMagDistSq) {
+              const mag = Math.exp(-distSq * invTwoSigmaSq) * pullGain;
+              fx += dx * mag;
+              fy += dy * mag;
+            }
+          }
+
+          const sx = fx | 0;
+          const sy = fy | 0;
+
+          if (sx >= 1 && sx < W - 2 && sy >= 1 && sy < H - 2) {
+            // Subtle depth cueing makes foreground points brighter than distant depth planes
+            const depthBoost = Math.min(Math.max(0.84 + (rz / 240) * 0.28, 0.55), 1.15);
+            const bright = Math.min(255, (plum * pAlpha * depthBoost) | 0);
+            if (bright < 10) continue;
+
+            const idx = sy * W + sx;
+            buf32[idx] = packMono(bright);
+
+            // Structural bright matrix dots form crisp 2px rounded monochrome matrix points
+            if (bright > 115) {
+              const halo = packMono((bright * 0.52) | 0);
+              buf32[idx + 1] = halo;
+              buf32[idx + W] = halo;
+            }
+          }
+        }
+
+        if (elapsed >= MORPH_FLIGHT_MS + MORPH_STAGGER_MS && maxRemainingAlive < pool.count) {
+          pool.count = maxRemainingAlive;
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      rafRef.current = requestAnimationFrame(render);
+    };
+
+    rafRef.current = requestAnimationFrame(render);
+
+    return () => {
+      active = false;
+      cancelAnimationFrame(rafRef.current);
+    };
+  }, [size.w, size.h, prefersReduced, useStaticFallback]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (prefersReduced || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    pointerX.set(Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1));
-    pointerY.set(Math.min(Math.max((e.clientY - rect.top) / rect.height, 0), 1));
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    const localX = e.clientX - rect.left;
+    const localY = e.clientY - rect.top;
+    pointerNormRef.current = {
+      x: (localX / rect.width - 0.5) * 2,
+      y: (localY / rect.height - 0.5) * 2,
+      px: localX,
+      py: localY,
+      active: true,
+    };
   };
 
   const handlePointerLeave = () => {
-    setIsHovered(false);
-    pointerX.set(0.5);
-    pointerY.set(0.5);
+    pointerNormRef.current.active = false;
   };
-
-  const list = machines.length > 0 ? machines : FLEET_MACHINES;
-  const activeIdx = list.findIndex((m) => m.id === carKey);
-  const dir = direction >= 0 ? 1 : -1;
 
   return (
     <div
-      ref={stageRef}
+      ref={containerRef}
+      onClick={onCycleCar}
       onPointerMove={handlePointerMove}
-      onPointerEnter={() => setIsHovered(true)}
       onPointerLeave={handlePointerLeave}
-      className="group relative flex h-full w-full items-end justify-end overflow-hidden bg-black [perspective:1200px]"
+      className="relative flex h-full w-full cursor-pointer items-center justify-center overflow-hidden bg-black"
     >
-      {/* Subtle studio grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-30 transition-opacity duration-500 group-hover:opacity-55"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }}
-      />
-
-      {/* Ambient wind-tunnel aerodynamic streamlines */}
-      {!prefersReduced && (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 600 400"
-          fill="none"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-30 transition-opacity duration-500 group-hover:opacity-65"
-          preserveAspectRatio="none"
-        >
-          <motion.path
-            d="M -40 115 C 120 110, 250 55, 620 40"
-            stroke="url(#carAeroRed)"
-            strokeWidth="1.2"
-            strokeDasharray="120 260"
-            animate={{ strokeDashoffset: [0, -380] }}
-            transition={{ duration: 3.8, repeat: Infinity, ease: 'linear' }}
+      {prefersReduced || useStaticFallback ? (
+        failedImage ? (
+          <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center">
+            <span className="font-mono text-xs tracking-widest text-zinc-400 uppercase">
+              {activeCar.index} / {String(list.length).padStart(2, '0')}
+            </span>
+            <p className="mt-2 font-display text-2xl font-bold text-white uppercase">
+              {activeCar.name}
+            </p>
+          </div>
+        ) : (
+          <img
+            src={activeCar.image}
+            alt={activeCar.name}
+            onError={() => setFailedImage(true)}
+            className="h-full w-full object-contain grayscale contrast-125 select-none"
+            referrerPolicy="no-referrer"
           />
-          <motion.path
-            d="M -60 210 C 150 205, 290 140, 640 125"
-            stroke="url(#carAeroWhite)"
-            strokeWidth="1"
-            strokeDasharray="90 300"
-            animate={{ strokeDashoffset: [0, -390] }}
-            transition={{ duration: 3.1, repeat: Infinity, ease: 'linear', delay: 0.5 }}
-          />
-          <motion.path
-            d="M -20 305 C 190 300, 340 275, 620 265"
-            stroke="url(#carAeroRed)"
-            strokeWidth="1"
-            strokeDasharray="70 250"
-            animate={{ strokeDashoffset: [0, -320] }}
-            transition={{ duration: 2.7, repeat: Infinity, ease: 'linear', delay: 1.0 }}
-          />
-          <defs>
-            <linearGradient id="carAeroRed" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="rgba(217,30,42,0)" />
-              <stop offset="50%" stopColor="rgba(217,30,42,0.65)" />
-              <stop offset="100%" stopColor="rgba(217,30,42,0)" />
-            </linearGradient>
-            <linearGradient id="carAeroWhite" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="rgba(255,255,255,0)" />
-              <stop offset="50%" stopColor="rgba(255,255,255,0.35)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-            </linearGradient>
-          </defs>
-        </svg>
-      )}
-
-      {/* Ground contact shadow & red underglow reflection */}
-      <motion.div
-        aria-hidden="true"
-        animate={
-          prefersReduced
-            ? undefined
-            : {
-                opacity: isHovered ? [0.5, 0.78, 0.5] : [0.3, 0.48, 0.3],
-                scaleX: isHovered ? [0.98, 1.04, 0.98] : [0.96, 1, 0.96],
-              }
-        }
-        transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute right-0 bottom-0 h-28 w-[92%]"
-        style={{
-          background:
-            'radial-gradient(75% 85% at 72% 100%, rgba(217, 30, 42, 0.36), rgba(217, 30, 42, 0.08) 54%, transparent 82%)',
-        }}
-      />
-
-      {/* Pointer spotlight */}
-      {!prefersReduced && (
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-20 opacity-0 mix-blend-screen transition-opacity duration-300 group-hover:opacity-100"
-          style={{ background: spotlightGradient }}
+        )
+      ) : (
+        <canvas
+          ref={canvasRef}
+          aria-label={activeCar.name}
+          role="img"
+          className="block h-full w-full"
         />
       )}
-
-      {/* 3D Tilt Wrapper holding ALL 4 persistent GPU-composited car layers (never unmounts, zero reload) */}
-      <motion.div
-        style={
-          prefersReduced
-            ? undefined
-            : {
-                rotateX,
-                rotateY,
-                x: parallaxX,
-                y: parallaxY,
-              }
-        }
-        className="relative h-full w-full [transform-style:preserve-3d]"
-      >
-        {list.map((car, idx) => {
-          const isActive = car.id === carKey;
-          const relOffset = idx < activeIdx ? -1 : 1;
-          const inactiveX = dir > 0 ? relOffset * -64 : relOffset * 64;
-
-          return (
-            <motion.div
-              key={car.id}
-              initial={false}
-              animate={
-                prefersReduced
-                  ? {
-                      opacity: isActive ? 1 : 0,
-                    }
-                  : isActive
-                    ? {
-                        opacity: 1,
-                        x: 0,
-                        scale: 1,
-                        rotateY: 0,
-                        filter: 'blur(0px) brightness(1)',
-                      }
-                    : {
-                        opacity: 0,
-                        x: inactiveX,
-                        scale: 0.93,
-                        rotateY: dir > 0 ? -7 : 7,
-                        filter: 'blur(6px) brightness(0.45)',
-                      }
-              }
-              transition={{
-                duration: 0.56,
-                ease: RACE_EASE,
-                opacity: { duration: isActive ? 0.38 : 0.32, ease: 'easeOut' },
-              }}
-              style={{ zIndex: isActive ? 15 : 5 }}
-              className={`absolute inset-0 flex h-full w-full items-end justify-end will-change-transform ${
-                isActive ? 'pointer-events-auto' : 'pointer-events-none'
-              }`}
-              aria-hidden={!isActive}
-            >
-              {failedIds[car.id] ? (
-                <div className="flex h-full w-full flex-col items-center justify-center border border-white/10 bg-zinc-950 p-8 text-center">
-                  <span className="font-mono text-xs tracking-widest text-[#D91E2A] uppercase">
-                    {car.index} / {String(list.length).padStart(2, '0')}
-                  </span>
-                  <p className="mt-2 font-display text-2xl font-bold text-white uppercase">
-                    {car.name}
-                  </p>
-                </div>
-              ) : (
-                <img
-                  src={car.image}
-                  alt={car.name}
-                  decoding="sync"
-                  loading="eager"
-                  onError={() => setFailedIds((prev) => ({ ...prev, [car.id]: true }))}
-                  className="h-full max-h-full w-full object-contain object-right select-none drop-shadow-[0_24px_38px_rgba(0,0,0,0.96)] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                  referrerPolicy="no-referrer"
-                />
-              )}
-            </motion.div>
-          );
-        })}
-      </motion.div>
-
-      {/* Triggered transition overlays (shutter blade + laser contour sweep) keyed only on the overlay */}
-      {!prefersReduced && (
-        <motion.div
-          key={`sweep-${carKey}`}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-30"
-        >
-          {/* Diagonal crimson/white shutter slash */}
-          <motion.div
-            initial={{ x: dir > 0 ? '115%' : '-115%', opacity: 0.9 }}
-            animate={{ x: dir > 0 ? '-135%' : '135%', opacity: 0 }}
-            transition={{ duration: 0.68, ease: SNAP_EASE }}
-            className="absolute inset-y-0 w-24 -skew-x-12 mix-blend-screen"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(217,30,42,0.55) 42%, rgba(255,255,255,0.65) 50%, rgba(217,30,42,0.45) 58%, transparent 100%)',
-            }}
-          />
-
-          {/* Precision laser contour scanner */}
-          <motion.div
-            initial={{ x: '-20%', opacity: 1 }}
-            animate={{ x: '125%', opacity: [1, 1, 0] }}
-            transition={{ duration: 0.95, delay: 0.08, ease: RACE_EASE }}
-            className="absolute inset-y-0 left-0 w-36 mix-blend-screen"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(217,30,42,0.2) 65%, rgba(255,255,255,0.52) 96%, rgba(217,30,42,0.95) 100%)',
-            }}
-          >
-            <div className="absolute inset-y-0 right-0 w-[2px] bg-white shadow-[0_0_16px_3px_rgba(217,30,42,0.95)]" />
-          </motion.div>
-
-          {/* Bottom crimson ignition line */}
-          <motion.div
-            initial={{ opacity: 0.85, scaleX: 0 }}
-            animate={{ opacity: 0, scaleX: 1 }}
-            transition={{ duration: 0.6, ease: RACE_EASE }}
-            className="absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-gradient-to-r from-[#D91E2A] via-white to-[#D91E2A]"
-          />
-        </motion.div>
-      )}
-
-      {/* Precision Corner Reticles */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-4 left-4 z-30 h-3 w-3 border-t border-l border-white/25 transition-colors duration-300 group-hover:border-[#D91E2A]/80"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-4 left-4 z-30 h-3 w-3 border-b border-l border-white/25 transition-colors duration-300 group-hover:border-[#D91E2A]/80"
-      />
     </div>
   );
 }

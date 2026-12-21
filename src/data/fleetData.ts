@@ -1,3 +1,8 @@
+import esteemImg from '../assets/images/illus_stipple_esteem_match_1797822715575.jpg';
+import zenImg from '../assets/images/illus_stipple_zen_match_1797822716989.jpg';
+import lauraImg from '../assets/images/illus_stipple_laura_match_1797822717442.jpg';
+import formulaImg from '../assets/images/illus_bw_formula_lgb1300_1797821907872.jpg';
+
 export type FleetFilterKey = 'all' | 'esteem' | 'zen' | 'laura' | 'formula';
 
 export interface RaceMachine {
@@ -29,7 +34,7 @@ export const FLEET_MACHINES: RaceMachine[] = [
     subtitle: 'The Dominant Force',
     categoryLine: 'INAC 3 Spec · Hill Climb · Autocross · Sprint',
     availability: 'Available to Rent',
-    image: '/car-esteem.png',
+    image: esteemImg,
     summary:
       'Lightweight, razor-sharp, and built to top the timing sheets at hill climbs, autocross, and sprint rounds.',
     highlights: {
@@ -57,7 +62,7 @@ export const FLEET_MACHINES: RaceMachine[] = [
     subtitle: 'Short-Wheelbase Hairpin Agility',
     categoryLine: 'INAC 3 Spec · Technical Stages · Tight Hairpins',
     availability: 'Available to Rent',
-    image: '/car-zen.png',
+    image: zenImg,
     summary:
       'Nimble short-wheelbase agility tuned for tight hairpins, quick transitions, and pure driver feedback on technical stages.',
     highlights: {
@@ -81,11 +86,11 @@ export const FLEET_MACHINES: RaceMachine[] = [
     id: 'laura',
     index: '03',
     filterLabel: 'Stage 2 Laura vRS',
-    name: 'Stage 2 Skoda Laura vRS (Blue Lagoon)',
+    name: 'Stage 2 Skoda Laura vRS',
     subtitle: 'Turbocharged Torque & Chassis Poise',
-    categoryLine: 'Stage 2 · Blue Lagoon · Turbocharged Performance',
+    categoryLine: 'Stage 2 · Turbocharged Performance Sedan',
     availability: 'Available to Rent',
-    image: '/car-laura.png',
+    image: lauraImg,
     summary:
       'Turbocharged torque meets sorted chassis dynamics—Stage 2 calibrated for blistering straight-line pull and corner exit speed.',
     highlights: {
@@ -113,7 +118,7 @@ export const FLEET_MACHINES: RaceMachine[] = [
     subtitle: 'Open-Wheel National Circuit Racing · #24 Car',
     categoryLine: 'Formula LGBF1300 · CTR JK Tyre INCRC · Kari Motor Speedway',
     availability: 'Circuit & Team Inquiries',
-    image: '/car-formula.png',
+    image: formulaImg,
     summary:
       'National circuit racing in the CTR JK Tyre FMSCI INCRC Novice Cup 1300 at Kari Motor Speedway alongside Delta Speeds—high grip, aero balance, and pure open-wheel racecraft.',
     highlights: {

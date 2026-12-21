@@ -6,7 +6,6 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
-  useSpring,
 } from 'motion/react';
 import { ButtonSheen, RACE_EASE } from './MotionPrimitives';
 
@@ -16,9 +15,8 @@ interface TopBarProps {
 }
 
 const NAV_LINKS = [
-  { href: '#fleet', label: 'Fleet' },
-  { href: '#programs', label: 'Programs' },
   { href: '#milestones', label: 'Milestones' },
+  { href: '#pedigree', label: 'Pedigree' },
   { href: '#team', label: 'About' },
   { href: '#revd', label: "REV'D" },
 ];
@@ -29,11 +27,6 @@ export function TopBar({ onBookClick, onAdminClick }: TopBarProps) {
   const prefersReduced = useReducedMotion();
 
   const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 260,
-    damping: 32,
-    restDelta: 0.001,
-  });
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
     setScrolled(latest > 0.015);
@@ -95,9 +88,9 @@ export function TopBar({ onBookClick, onAdminClick }: TopBarProps) {
             whileHover={prefersReduced ? undefined : { y: -1 }}
             whileTap={prefersReduced ? undefined : { scale: 0.97 }}
             transition={{ duration: 0.16, ease: RACE_EASE }}
-            className="group relative hidden shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-sm border border-white/20 bg-white/[0.04] px-3.5 py-2.5 font-mono text-xs font-semibold text-zinc-200 uppercase transition-colors duration-150 hover:border-amber-400/60 hover:bg-white/[0.08] md:inline-flex"
+            className="group relative hidden shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-sm border border-white/15 bg-white/[0.03] px-3.5 py-2.5 font-mono text-xs font-semibold text-zinc-300 uppercase transition-colors duration-150 hover:border-white/35 hover:text-white md:inline-flex"
           >
-            <Lock className="h-3.5 w-3.5 text-amber-400" />
+            <Lock className="h-3.5 w-3.5 text-zinc-400 transition-colors group-hover:text-white" />
             <span>Admin</span>
           </motion.button>
 
@@ -107,7 +100,7 @@ export function TopBar({ onBookClick, onAdminClick }: TopBarProps) {
             whileHover={prefersReduced ? undefined : { y: -1 }}
             whileTap={prefersReduced ? undefined : { scale: 0.97 }}
             transition={{ duration: 0.16, ease: RACE_EASE }}
-            className="group relative hidden shrink-0 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-5 py-2.5 font-display text-sm font-bold tracking-wider text-white uppercase shadow-[0_10px_28px_-10px_rgba(217,30,42,0.75)] transition-opacity duration-150 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D91E2A] md:inline-flex"
+            className="group relative hidden shrink-0 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-2.5 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#B81621] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D91E2A] md:inline-flex"
           >
             <ButtonSheen />
             <span className="relative z-10">Book Track Seat</span>
@@ -124,15 +117,6 @@ export function TopBar({ onBookClick, onAdminClick }: TopBarProps) {
           </button>
         </div>
       </div>
-
-      {/* Scroll-linked Race Gradient Progress Line */}
-      {!prefersReduced && (
-        <motion.div
-          aria-hidden="true"
-          style={{ scaleX: smoothProgress }}
-          className="h-[2px] w-full origin-left bg-gradient-racing-bar"
-        />
-      )}
 
       {/* Mobile Drawer */}
       <AnimatePresence>

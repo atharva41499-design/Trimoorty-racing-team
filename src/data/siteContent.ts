@@ -25,6 +25,20 @@ export interface AboutMetaRow {
   value: string;
 }
 
+export interface OrbitalDialStep {
+  id: string;
+  stepCode: string;
+  discipline: 'rally' | 'circuit' | 'tarmac' | 'all';
+  metricNumber: number;
+  metricPrefix: string;
+  metricSuffix: string;
+  gaugePercent: number;
+  gaugeUnit: string;
+  title: string;
+  subtitle: string;
+  detail: string;
+}
+
 export interface AboutPillar {
   id: string;
   title: string;
@@ -175,7 +189,7 @@ export const INITIAL_MILESTONES: SeasonMilestoneEntry[] = [
 ];
 
 export const INITIAL_ABOUT_CONTENT: AboutContent = {
-  eyebrow: '04. About The Team',
+  eyebrow: 'About The Team',
   headline: 'Pune Motorsport Operations & Tuning',
   locationBadge: 'Pune, Maharashtra',
   sanctionBadge: 'FMSCI Motorsport',
@@ -212,15 +226,112 @@ export const INITIAL_ABOUT_CONTENT: AboutContent = {
   ],
 };
 
+export const INITIAL_DIAL_STEPS: OrbitalDialStep[] = [
+  {
+    id: 'dial-fmsci-podiums',
+    stepCode: '01',
+    discipline: 'all',
+    metricNumber: 100,
+    metricPrefix: '',
+    metricSuffix: '+',
+    gaugePercent: 100,
+    gaugeUnit: 'FMSCI PODIUMS',
+    title: 'FMSCI Podium Finishes',
+    subtitle: 'Rally · Hill Climb · Autocross · Circuit',
+    detail:
+      'Over 100 official FMSCI podium finishes earned across national rallies, hill climbs, autocross, sprint rounds, and circuit championships.',
+  },
+  {
+    id: 'dial-inrc-titles',
+    stepCode: '02',
+    discipline: 'rally',
+    metricNumber: 3,
+    metricPrefix: '',
+    metricSuffix: '×',
+    gaugePercent: 75,
+    gaugeUnit: 'INRC TITLES (1 · 2 · 3)',
+    title: 'INRC National Champion',
+    subtitle: 'Indian National Rally Championship',
+    detail:
+      'Three-time Indian National Rally Championship titles—proven pace and mechanical reliability under extreme rally stage conditions.',
+  },
+  {
+    id: 'dial-incrc-debut',
+    stepCode: '03',
+    discipline: 'circuit',
+    metricNumber: 6,
+    metricPrefix: 'P',
+    metricSuffix: ' × 2',
+    gaugePercent: 60,
+    gaugeUnit: 'P14 GRID → DOUBLE P6',
+    title: '2026 INCRC Novice Cup 1300',
+    subtitle: 'Kari Motor Speedway · Delta Speeds #24',
+    detail:
+      'Competed in the 2026 CTR JK Tyre FMSCI INCRC with Delta Speeds—Vineet Mane (#24), mentored by Ankur Mirkale, charged from P14 to double P6 finishes on debut.',
+  },
+  {
+    id: 'dial-finale-p5',
+    stepCode: '04',
+    discipline: 'circuit',
+    metricNumber: 5,
+    metricPrefix: 'P',
+    metricSuffix: '',
+    gaugePercent: 88,
+    gaugeUnit: 'Q: P19 → R3: P5 COMEBACK',
+    title: 'Season Finale Top-5 Surge',
+    subtitle: 'Dec 2026 · Kari Motor Speedway',
+    detail:
+      'Switched back to the proven engine after Race 1 Saturday—Vineet Mane climbed from P19 qualifying through P13 and Pitlane-to-P10 to clinch a stellar P5 finish.',
+  },
+  {
+    id: 'dial-precision-play',
+    stepCode: '05',
+    discipline: 'tarmac',
+    metricNumber: 1,
+    metricPrefix: 'P',
+    metricSuffix: ' OVERALL',
+    gaugePercent: 94,
+    gaugeUnit: 'FASTEST 4W + TUNER TROPHY',
+    title: 'Precision Play II — Overall Sweep',
+    subtitle: 'April 5, 2025 · Khadakwasla Hill, Pune',
+    detail:
+      'Won The Late M.R. Rajkumar Memorial Tuner Trophy (4W) while Aditya Mahale swept Fastest Overall (4W) and Fastest Amateur representing Trimoorty Racing.',
+  },
+  {
+    id: 'dial-dirt-drag',
+    stepCode: '06',
+    discipline: 'tarmac',
+    metricNumber: 2026,
+    metricPrefix: '',
+    metricSuffix: '',
+    gaugePercent: 48,
+    gaugeUnit: '4×4 & 2×4 DIRT DRAG PARTNER',
+    title: 'Dirt Drag 2026 · Official Partner',
+    subtitle: 'Oct 6–7, 2026 · Aamby Valley Air Strip',
+    detail:
+      'Official Powered By partner for Dirt Drag 2026 at Aamby Valley Air Strip—presented by Elite Octane Inc. and organized by Deccan Motorsports Club.',
+  },
+];
+
 // Versioned storage keys prevent stale incompatible schemas from crashing the UI.
 export const STORAGE_KEYS = {
-  fleet: 'trimoorty_fleet_v2',
+  fleet: 'trimoorty_fleet_v5',
   milestones: 'trimoorty_milestones_v2',
-  about: 'trimoorty_about_v2',
+  about: 'trimoorty_about_v4',
+  dialSteps: 'trimoorty_dial_steps_v1',
   adminToken: 'trimoorty_admin_token',
 };
 
-const LEGACY_KEYS = ['trimoorty_fleet', 'trimoorty_milestones', 'trimoorty_about'];
+const LEGACY_KEYS = [
+  'trimoorty_fleet',
+  'trimoorty_fleet_v2',
+  'trimoorty_fleet_v3',
+  'trimoorty_fleet_v4',
+  'trimoorty_milestones',
+  'trimoorty_about',
+  'trimoorty_about_v2',
+  'trimoorty_about_v3',
+];
 
 export function clearLegacyStorage(): void {
   try {
@@ -352,6 +463,43 @@ export function loadAboutFromStorage(): AboutContent {
     };
   } catch {
     return INITIAL_ABOUT_CONTENT;
+  }
+}
+
+export function loadDialStepsFromStorage(): OrbitalDialStep[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.dialSteps);
+    if (!raw) return INITIAL_DIAL_STEPS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_DIAL_STEPS;
+    const valid: OrbitalDialStep[] = parsed
+      .filter(
+        (d) =>
+          Boolean(d) &&
+          typeof d.id === 'string' &&
+          typeof d.title === 'string' &&
+          typeof d.metricNumber === 'number' &&
+          !Number.isNaN(d.metricNumber)
+      )
+      .map((d, idx) => ({
+        id: String(d.id),
+        stepCode: typeof d.stepCode === 'string' ? d.stepCode : String(idx + 1).padStart(2, '0'),
+        discipline:
+          d.discipline === 'rally' || d.discipline === 'circuit' || d.discipline === 'tarmac'
+            ? d.discipline
+            : 'all',
+        metricNumber: Number(d.metricNumber),
+        metricPrefix: typeof d.metricPrefix === 'string' ? d.metricPrefix : '',
+        metricSuffix: typeof d.metricSuffix === 'string' ? d.metricSuffix : '',
+        gaugePercent: Math.min(Math.max(Number(d.gaugePercent) || 0, 0), 100),
+        gaugeUnit: typeof d.gaugeUnit === 'string' ? d.gaugeUnit : 'TELEMETRY',
+        title: String(d.title),
+        subtitle: typeof d.subtitle === 'string' ? d.subtitle : '',
+        detail: typeof d.detail === 'string' ? d.detail : '',
+      }));
+    return valid.length > 0 ? valid : INITIAL_DIAL_STEPS;
+  } catch {
+    return INITIAL_DIAL_STEPS;
   }
 }
 

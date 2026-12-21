@@ -68,41 +68,28 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
   return (
     <section
       id="milestones"
-      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/92 py-24"
+      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/95 py-24"
     >
-      {/* Subtle racing ambient gradient glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-[#D91E2A]/12 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full bg-amber-500/8 blur-[120px]"
-      />
-
       <div className="relative z-10 mx-auto max-w-[1320px] px-6">
         {/* Header */}
         <motion.div
-          initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.48, ease: RACE_EASE }}
+          transition={{ duration: 0.45, ease: RACE_EASE }}
           className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-end"
         >
           <div>
-            <p className="font-mono text-xs tracking-[0.18em] text-gradient-racing uppercase font-semibold">
-              03.5. Verified Race Records
+            <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#D91E2A] uppercase">
+              Season Highlights
             </p>
-            <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight uppercase sm:text-5xl">
-              <MaskedReveal className="text-gradient-steel">
-                Recent Milestones &amp; Race Gallery
-              </MaskedReveal>
+            <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
+              <MaskedReveal>Recent Milestones &amp; Race Gallery</MaskedReveal>
             </h2>
             <p className="mt-3 max-w-2xl text-base text-zinc-400">
               Official season highlights and track photography featuring{' '}
-              <strong className="font-bold text-white">Aditya Mahale</strong> and{' '}
-              <strong className="font-bold text-white">Vineet Mane</strong> across national
-              circuit rounds and Maharashtra motorsport events.
+              <strong className="font-bold text-white">Vineet Mane</strong> across national circuit
+              rounds and Maharashtra motorsport events.
             </p>
           </div>
           <span className="font-mono text-xs text-zinc-400 uppercase tabular-nums">
@@ -163,13 +150,12 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.24, ease: RACE_EASE }}
-              className="relative w-full max-w-5xl overflow-hidden border border-white/20 bg-[#08080D] shadow-[0_40px_120px_-20px_rgba(217,30,42,0.35)]"
+              className="relative w-full max-w-5xl overflow-hidden border border-white/20 bg-[#08080D]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="h-[2px] w-full bg-gradient-racing-bar" />
               <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
                 <div className="min-w-0">
-                  <div className="font-mono text-[11px] text-gradient-racing uppercase font-semibold">
+                  <div className="font-mono text-[11px] font-semibold text-[#D91E2A] uppercase">
                     {lightbox.milestone.date} · {lightbox.milestone.venue}
                   </div>
                   <h3 className="truncate font-display text-xl font-bold tracking-wide text-white uppercase sm:text-2xl">
@@ -287,14 +273,10 @@ function MilestoneCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.45, delay: Math.min(index * 0.06, 0.2), ease: RACE_EASE }}
-      className={`group relative overflow-hidden border border-white/12 surface-gradient-card transition-colors duration-300 hover:border-rose-500/40 ${
+      className={`group relative overflow-hidden border border-white/12 bg-[#09090D] transition-colors duration-200 hover:border-white/25 ${
         featured ? 'mt-10 grid grid-cols-1 lg:grid-cols-12' : 'flex flex-col'
       }`}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 right-0 left-0 z-20 h-[2px] bg-gradient-racing-bar opacity-75 transition-opacity duration-300 group-hover:opacity-100"
-      />
 
       {/* Landscape 16:9 Photo Frame */}
       <div
@@ -364,7 +346,7 @@ function MilestoneCard({
             </p>
             {activePhoto && (
               <span className="inline-flex shrink-0 items-center gap-1 border border-white/20 bg-black/75 px-2 py-1 font-mono text-[10px] font-semibold text-white uppercase backdrop-blur-md">
-                <Expand className="h-3 w-3 text-amber-400" />
+                <Expand className="h-3 w-3 text-zinc-300" />
                 {hasMultiple ? `${activePhotoIdx + 1}/${photos.length}` : 'View'}
               </span>
             )}
@@ -384,7 +366,7 @@ function MilestoneCard({
                   aria-label={`View photo ${pIdx + 1}`}
                   className={`relative aspect-video w-full cursor-pointer overflow-hidden border transition-all ${
                     selected
-                      ? 'border-[#D91E2A] opacity-100 ring-1 ring-amber-400/50'
+                      ? 'border-[#D91E2A] opacity-100'
                       : 'border-white/10 opacity-55 hover:opacity-90'
                   }`}
                 >
@@ -409,11 +391,11 @@ function MilestoneCard({
       >
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-zinc-400">
-            <span className="inline-flex items-center gap-1.5 text-amber-400">
-              <Calendar className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 text-zinc-300">
+              <Calendar className="h-3.5 w-3.5 text-zinc-500" />
               {milestone.date}
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-rose-400">
+            <span className="inline-flex items-center gap-1 font-semibold text-[#D91E2A]">
               <Trophy className="h-3.5 w-3.5" />
               {milestone.result}
             </span>
@@ -470,7 +452,7 @@ function MilestoneCard({
                 <div className="font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
                   {stat.label}
                 </div>
-                <div className="mt-0.5 font-display text-lg font-extrabold text-gradient-racing italic tabular-nums">
+                <div className="mt-0.5 font-display text-lg font-extrabold text-white italic tabular-nums">
                   {stat.value}
                 </div>
               </div>

@@ -127,11 +127,11 @@ export function BookingConfigurator({
           transition={{ duration: 0.45, ease: RACE_EASE }}
           className="max-w-2xl"
         >
-          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
-            06. Limited Seats · Register Today
+          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#D91E2A] uppercase">
+            Direct Inquiries
           </p>
-          <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight uppercase sm:text-5xl">
-            <MaskedReveal className="text-gradient-steel">Book Your Seat Or Build</MaskedReveal>
+          <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
+            <MaskedReveal>Book Your Seat Or Build</MaskedReveal>
           </h2>
           <p className="mt-3 text-base text-zinc-400">
             Reach out directly by call, WhatsApp, or email to reserve a race car or schedule a
@@ -143,9 +143,9 @@ export function BookingConfigurator({
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left: Program & Event Selector + Direct Contact */}
             <div className="flex flex-col justify-between space-y-6 lg:col-span-6">
-              <div className="border border-white/10 bg-[#0B0B10] p-6 sm:p-7">
+              <div className="border border-white/10 bg-[#0A0A0E] p-6 sm:p-7">
                 <div className="border-b border-white/10 pb-3 font-mono text-xs text-zinc-400 uppercase">
-                  Step 1 · Select Support Tier
+                  Support Tier
                 </div>
                 <div className="mt-4 space-y-2.5">
                   {SUPPORT_TIERS.map((item) => {
@@ -158,17 +158,10 @@ export function BookingConfigurator({
                         onClick={() => setTier(item.id)}
                         className={`relative w-full cursor-pointer border p-4 text-left transition-colors ${
                           active
-                            ? 'border-white/30 bg-black'
+                            ? 'border-[#D91E2A] bg-black'
                             : 'border-white/10 bg-black/50 hover:border-white/25'
                         }`}
                       >
-                        {active && (
-                          <motion.span
-                            layoutId="bookingTierBar"
-                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="absolute top-0 right-0 left-0 h-[2px] bg-[#D91E2A]"
-                          />
-                        )}
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-display text-xl font-bold text-white uppercase">
                             {item.title}
@@ -189,7 +182,7 @@ export function BookingConfigurator({
 
                 <div className="mt-6 border-t border-white/10 pt-5">
                   <div className="font-mono text-xs text-zinc-400 uppercase">
-                    Step 2 · Target Event / Venue
+                    Event / Venue
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {TARGET_EVENTS.map((ev) => {
@@ -270,7 +263,7 @@ export function BookingConfigurator({
             <div className="border border-white/10 bg-[#0B0B10] p-6 sm:p-8 lg:col-span-6">
               <div className="border-b border-white/10 pb-4">
                 <div className="font-mono text-xs text-zinc-400 uppercase">
-                  Step 3 · Driver &amp; Dispatch Details
+                  Driver Details
                 </div>
                 <p className="mt-1 text-sm text-zinc-300">
                   Selected: <strong className="text-white">{machine}</strong> ·{' '}
@@ -380,7 +373,7 @@ export function BookingConfigurator({
                     type="submit"
                     whileHover={prefersReduced ? undefined : { y: -1 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase shadow-[0_12px_28px_-12px_rgba(217,30,42,0.75)] transition-opacity hover:opacity-95"
+                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621]"
                   >
                     <ButtonSheen />
                     <span className="relative z-10">Prepare Inquiry</span>

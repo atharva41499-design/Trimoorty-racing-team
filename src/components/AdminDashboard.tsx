@@ -6,6 +6,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  Gauge,
   Info,
   Lock,
   LogOut,
@@ -18,12 +19,13 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { RaceMachine } from '../data/fleetData';
+import { FLEET_MACHINES, type RaceMachine } from '../data/fleetData';
 import {
   cropImageFileToLandscapeDataUrl,
   STORAGE_KEYS,
   type AboutContent,
   type MilestonePhoto,
+  type OrbitalDialStep,
   type SeasonMilestoneEntry,
 } from '../data/siteContent';
 import { RACE_EASE } from './MotionPrimitives';
@@ -35,6 +37,8 @@ interface AdminDashboardProps {
   onUpdateFleet: (fleet: RaceMachine[]) => void;
   milestones: SeasonMilestoneEntry[];
   onUpdateMilestones: (milestones: SeasonMilestoneEntry[]) => void;
+  dialSteps: OrbitalDialStep[];
+  onUpdateDialSteps: (steps: OrbitalDialStep[]) => void;
   aboutContent: AboutContent;
   onUpdateAbout: (about: AboutContent) => void;
   onResetAll: () => void;
@@ -50,6 +54,8 @@ export function AdminDashboard({
   onUpdateFleet,
   milestones,
   onUpdateMilestones,
+  dialSteps,
+  onUpdateDialSteps,
   aboutContent,
   onUpdateAbout,
   onResetAll,
@@ -61,12 +67,15 @@ export function AdminDashboard({
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'fleet' | 'milestones' | 'about'>('milestones');
+  const [activeTab, setActiveTab] = useState<'fleet' | 'milestones' | 'dial' | 'about'>(
+    'milestones'
+  );
   const [toast, setToast] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const [editingFleet, setEditingFleet] = useState<RaceMachine | null>(null);
   const [editingMilestone, setEditingMilestone] = useState<SeasonMilestoneEntry | null>(null);
+  const [editingDialStep, setEditingDialStep] = useState<OrbitalDialStep | null>(null);
   const [aboutDraft, setAboutDraft] = useState<AboutContent>(aboutContent);
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
   const [newPhotoCaption, setNewPhotoCaption] = useState('');
@@ -157,6 +166,7 @@ export function AdminDashboard({
     setPasswordInput('');
     setEditingFleet(null);
     setEditingMilestone(null);
+    setEditingDialStep(null);
     setConfirmReset(false);
   };
 
@@ -255,6 +265,43 @@ export function AdminDashboard({
   const handleSaveAbout = () => {
     onUpdateAbout(aboutDraft);
     notify('About Us section saved.');
+  };
+
+  const handleSaveDialStep = () => {
+    if (!editingDialStep || !editingDialStep.title.trim()) return;
+    const sanitized: OrbitalDialStep = {
+      ...editingDialStep,
+      metricNumber: Number.isFinite(editingDialStep.metricNumber)
+        ? editingDialStep.metricNumber
+        : 0,
+      gaugePercent: Math.min(Math.max(Number(editingDialStep.gaugePercent) || 0, 0), 100),
+    };
+    const exists = dialSteps.some((d) => d.id === sanitized.id);
+    const updated = exists
+      ? dialSteps.map((d) => (d.id === sanitized.id ? sanitized : d))
+      : [...dialSteps, sanitized];
+    const reindexed = updated.map((d, i) => ({
+      ...d,
+      stepCode: String(i + 1).padStart(2, '0'),
+    }));
+    onUpdateDialSteps(reindexed);
+    setEditingDialStep(null);
+    notify(exists ? 'Championship highlight updated.' : 'New championship highlight added.');
+  };
+
+  const handleDeleteDialStep = (id: string) => {
+    if (dialSteps.length <= 1) {
+      notify('At least one championship highlight must remain.');
+      return;
+    }
+    const reindexed = dialSteps
+      .filter((d) => d.id !== id)
+      .map((d, i) => ({
+        ...d,
+        stepCode: String(i + 1).padStart(2, '0'),
+      }));
+    onUpdateDialSteps(reindexed);
+    notify('Championship highlight removed.');
   };
 
   return (
@@ -392,10 +439,11 @@ export function AdminDashboard({
           <>
             {/* Navigation Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#07070B] px-5 sm:px-6">
-              <div className="flex">
+              <div className="flex flex-wrap">
                 {[
                   { id: 'milestones' as const, label: `Milestones (${milestones.length})`, icon: Trophy },
                   { id: 'fleet' as const, label: `Fleet (${fleetMachines.length})`, icon: Car },
+                  { id: 'dial' as const, label: `Pedigree Stats (${dialSteps.length})`, icon: Gauge },
                   { id: 'about' as const, label: 'About Us', icon: Info },
                 ].map(({ id, label, icon: Icon }) => {
                   const active = activeTab === id;
@@ -404,7 +452,7 @@ export function AdminDashboard({
                       key={id}
                       type="button"
                       onClick={() => setActiveTab(id)}
-                      className={`relative flex cursor-pointer items-center gap-2 px-4 py-3.5 font-mono text-xs font-semibold uppercase transition-colors sm:px-5 ${
+                      className={`relative flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold uppercase transition-colors sm:px-5 ${
                         active ? 'text-white' : 'text-zinc-400 hover:text-white'
                       }`}
                     >
@@ -571,7 +619,7 @@ export function AdminDashboard({
                           subtitle: '',
                           categoryLine: '',
                           availability: 'Coming Soon',
-                          image: '/car-esteem.png',
+                          image: FLEET_MACHINES[0].image,
                           summary: '',
                           highlights: {
                             classSpec: 'Competition Spec',
@@ -628,6 +676,93 @@ export function AdminDashboard({
                             type="button"
                             onClick={() => handleDeleteFleet(car.id)}
                             aria-label={`Delete ${car.name}`}
+                            className="cursor-pointer border border-red-500/30 bg-red-500/10 p-2 text-red-400 transition-colors hover:bg-red-600 hover:text-white"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* PEDIGREE STATS TAB */}
+              {activeTab === 'dial' && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-xl font-bold text-white uppercase">
+                        Championship Pedigree Stats
+                      </h3>
+                      <p className="font-mono text-xs text-zinc-400">
+                        Add or update headline stats, championship titles, and race honors.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingDialStep({
+                          id: `dial-${Date.now()}`,
+                          stepCode: String(dialSteps.length + 1).padStart(2, '0'),
+                          discipline: 'all',
+                          metricNumber: 100,
+                          metricPrefix: '',
+                          metricSuffix: '+',
+                          gaugePercent: 90,
+                          gaugeUnit: 'FMSCI HONORS',
+                          title: '',
+                          subtitle: '',
+                          detail: '',
+                        })
+                      }
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-sm bg-gradient-racing px-4 py-2 font-mono text-xs font-bold text-white uppercase transition-opacity hover:opacity-95"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Stat</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {dialSteps.map((step) => (
+                      <div
+                        key={step.id}
+                        className="flex flex-col justify-between gap-4 border border-white/10 bg-black p-4 sm:flex-row sm:items-center"
+                      >
+                        <div className="flex min-w-0 items-center gap-4">
+                          <div className="flex h-14 w-24 shrink-0 items-center justify-center border border-rose-500/40 bg-zinc-950 px-2">
+                            <span className="font-display text-xl leading-none font-extrabold text-gradient-racing italic tabular-nums">
+                              {step.metricPrefix}
+                              {step.metricNumber}
+                              {step.metricSuffix}
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="font-mono text-[10px] text-amber-400 uppercase">
+                              {step.stepCode} · {step.discipline}
+                            </span>
+                            <h4 className="truncate font-display text-lg font-bold text-white uppercase">
+                              {step.title}
+                            </h4>
+                            <p className="truncate font-mono text-[11px] text-zinc-400">
+                              {step.subtitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingDialStep(structuredClone(step))}
+                            aria-label={`Edit ${step.title}`}
+                            className="cursor-pointer border border-white/20 bg-white/5 p-2 text-white transition-colors hover:border-amber-400 hover:bg-amber-500/20"
+                          >
+                            <Edit3 className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteDialStep(step.id)}
+                            aria-label={`Delete ${step.title}`}
                             className="cursor-pointer border border-red-500/30 bg-red-500/10 p-2 text-red-400 transition-colors hover:bg-red-600 hover:text-white"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -1353,6 +1488,150 @@ export function AdminDashboard({
                 className="cursor-pointer rounded-sm bg-gradient-racing px-5 py-2 font-mono text-xs font-bold text-white uppercase"
               >
                 Save Machine
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Championship Highlight Editor Sub-Modal */}
+      {editingDialStep && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border border-white/20 bg-[#0B0B10]">
+            <div className="flex items-center justify-between border-b border-white/10 bg-black px-5 py-3.5">
+              <h3 className="font-display text-xl font-bold text-white uppercase">
+                Edit Championship Highlight
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingDialStep(null)}
+                className="cursor-pointer text-zinc-400 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] text-zinc-400 uppercase">
+                    Prefix (e.g. P)
+                  </label>
+                  <input
+                    value={editingDialStep.metricPrefix}
+                    onChange={(e) =>
+                      setEditingDialStep({ ...editingDialStep, metricPrefix: e.target.value })
+                    }
+                    placeholder="Optional"
+                    className={INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] text-zinc-400 uppercase">
+                    Main Number (e.g. 100 or 3)
+                  </label>
+                  <input
+                    type="number"
+                    value={editingDialStep.metricNumber}
+                    onChange={(e) =>
+                      setEditingDialStep({
+                        ...editingDialStep,
+                        metricNumber: Number(e.target.value),
+                      })
+                    }
+                    className={INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] text-zinc-400 uppercase">
+                    Suffix (e.g. +, ×, × 2)
+                  </label>
+                  <input
+                    value={editingDialStep.metricSuffix}
+                    onChange={(e) =>
+                      setEditingDialStep({ ...editingDialStep, metricSuffix: e.target.value })
+                    }
+                    placeholder="Optional"
+                    className={INPUT_CLS}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] text-zinc-400 uppercase">
+                    Title
+                  </label>
+                  <input
+                    value={editingDialStep.title}
+                    onChange={(e) =>
+                      setEditingDialStep({ ...editingDialStep, title: e.target.value })
+                    }
+                    className={INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] text-zinc-400 uppercase">
+                    Discipline Filter
+                  </label>
+                  <select
+                    value={editingDialStep.discipline}
+                    onChange={(e) =>
+                      setEditingDialStep({
+                        ...editingDialStep,
+                        discipline: e.target.value as OrbitalDialStep['discipline'],
+                      })
+                    }
+                    className={INPUT_CLS}
+                  >
+                    <option value="all">All Honors</option>
+                    <option value="rally">INRC Rally</option>
+                    <option value="circuit">Formula Circuit</option>
+                    <option value="tarmac">Precision Play &amp; Dirt Drag</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-mono text-[10px] text-zinc-400 uppercase">
+                    Subtitle / Event &amp; Year
+                  </label>
+                  <input
+                    value={editingDialStep.subtitle}
+                    onChange={(e) =>
+                      setEditingDialStep({ ...editingDialStep, subtitle: e.target.value })
+                    }
+                    className={INPUT_CLS}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-mono text-[10px] text-zinc-400 uppercase">
+                  Description Detail
+                </label>
+                <textarea
+                  rows={3}
+                  value={editingDialStep.detail}
+                  onChange={(e) =>
+                    setEditingDialStep({ ...editingDialStep, detail: e.target.value })
+                  }
+                  className={INPUT_CLS}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 border-t border-white/10 bg-black px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setEditingDialStep(null)}
+                className="cursor-pointer border border-white/20 px-4 py-2 font-mono text-xs text-zinc-300 uppercase"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveDialStep}
+                className="cursor-pointer rounded-sm bg-gradient-racing px-5 py-2 font-mono text-xs font-bold text-white uppercase"
+              >
+                Save Highlight
               </button>
             </div>
           </div>
