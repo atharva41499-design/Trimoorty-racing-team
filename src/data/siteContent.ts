@@ -81,6 +81,10 @@ export const INITIAL_MILESTONES: SeasonMilestoneEntry[] = [
     ],
     photos: [
       {
+        url: '/assets/milestones/finale-portrait.jpg',
+        caption: 'Vineet Mane (#24) — focused inside the garage before the season finale charge',
+      },
+      {
         url: '/assets/milestones/finale-finish.jpg',
         caption: 'Race 1 photo finish — #24 side-by-side with #28 under the checkered flag',
       },
@@ -95,10 +99,6 @@ export const INITIAL_MILESTONES: SeasonMilestoneEntry[] = [
       {
         url: '/assets/milestones/finale-speed.jpg',
         caption: 'High-speed run down the main straight at Kari Motor Speedway',
-      },
-      {
-        url: '/assets/milestones/finale-portrait.jpg',
-        caption: 'Pre-race focus inside the pit garage before the final charge',
       },
     ],
   },
@@ -509,8 +509,8 @@ export function loadDialStepsFromStorage(): OrbitalDialStep[] {
  */
 export function cropImageFileToLandscapeDataUrl(
   file: File,
-  targetWidth = 1280,
-  targetHeight = 720
+  targetWidth = 960,
+  targetHeight = 540
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -541,7 +541,7 @@ export function cropImageFileToLandscapeDataUrl(
           sy = (img.height - sh) / 2;
         }
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetWidth, targetHeight);
-        resolve(canvas.toDataURL('image/jpeg', 0.86));
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
       };
       img.src = String(reader.result);
     };

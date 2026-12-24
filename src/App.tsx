@@ -27,6 +27,11 @@ import {
   type OrbitalDialStep,
   type SeasonMilestoneEntry,
 } from './data/siteContent';
+import {
+  fetchPublishedContent,
+  publishSiteContent,
+  recordSiteVisit,
+} from './services/firestoreService';
 
 export default function App() {
   const [selectedMachine, setSelectedMachine] = useState('INAC 3 Spec Maruti Esteem');
@@ -38,25 +43,22 @@ export default function App() {
     clearLegacyStorage();
   }, []);
 
-  // Log 1 anonymous visit per browser session (safe under StrictMode & tab refreshes)
+  // Log 1 anonymous visit per browser session in Firestore (safe under StrictMode & tab refreshes)
   useEffect(() => {
     try {
       if (sessionStorage.getItem('trimoorty_visit_logged')) return;
       sessionStorage.setItem('trimoorty_visit_logged', '1');
       let visitorId = localStorage.getItem('trimoorty_anon_vid');
+      let isFirstVisit = false;
       if (!visitorId) {
+        isFirstVisit = true;
         visitorId =
           typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-            ? crypto.randomUUID()
-            : `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+            ? crypto.randomUUID().replace(/-/g, '')
+            : `v${Date.now()}${Math.random().toString(36).slice(2, 10)}`;
         localStorage.setItem('trimoorty_anon_vid', visitorId);
       }
-      fetch('/api/analytics/visit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ visitorId }),
-        keepalive: true,
-      }).catch(() => {
+      recordSiteVisit(visitorId, isFirstVisit).catch(() => {
         // Non-blocking analytics ping
       });
     } catch {
@@ -69,40 +71,27 @@ export default function App() {
   const [aboutContent, setAboutContent] = useState<AboutContent>(loadAboutFromStorage);
   const [dialSteps, setDialSteps] = useState<OrbitalDialStep[]>(loadDialStepsFromStorage);
 
-  // Hydrate published edits from server so all site visitors see admin updates
+  // Hydrate published edits from Firestore so all visitors (including on Vercel) see live updates
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/content')
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          data: {
-            ok?: boolean;
-            content?: {
-              milestones?: SeasonMilestoneEntry[] | null;
-              fleet?: RaceMachine[] | null;
-              records?: OrbitalDialStep[] | null;
-              about?: AboutContent | null;
-            };
-          } | null
-        ) => {
-          if (cancelled || !data?.ok || !data.content) return;
-          if (Array.isArray(data.content.milestones) && data.content.milestones.length > 0) {
-            setMilestones(data.content.milestones);
-          }
-          if (Array.isArray(data.content.fleet) && data.content.fleet.length > 0) {
-            setFleet(data.content.fleet);
-          }
-          if (Array.isArray(data.content.records) && data.content.records.length > 0) {
-            setDialSteps(data.content.records);
-          }
-          if (data.content.about && typeof data.content.about === 'object') {
-            setAboutContent(data.content.about);
-          }
+    fetchPublishedContent()
+      .then((content) => {
+        if (cancelled) return;
+        if (content.milestones && content.milestones.length > 0) {
+          setMilestones(content.milestones);
         }
-      )
+        if (content.fleet && content.fleet.length > 0) {
+          setFleet(content.fleet);
+        }
+        if (content.records && content.records.length > 0) {
+          setDialSteps(content.records);
+        }
+        if (content.about) {
+          setAboutContent(content.about);
+        }
+      })
       .catch(() => {
-        // Fall back to local/default bundled data if server is unavailable
+        // Fall back to local/default bundled data if Firestore is temporarily unreachable
       });
     return () => {
       cancelled = true;
@@ -110,32 +99,24 @@ export default function App() {
   }, []);
 
   const handlePersistContent = useCallback(
-    async (
-      patch: {
-        milestones?: SeasonMilestoneEntry[];
-        fleet?: RaceMachine[];
-        records?: OrbitalDialStep[];
-        about?: AboutContent;
-      },
-      token: string | null
-    ): Promise<{ ok: boolean; error?: string }> => {
-      if (!token) return { ok: false, error: 'Sign in required to publish changes.' };
+    async (patch: {
+      milestones?: SeasonMilestoneEntry[];
+      fleet?: RaceMachine[];
+      records?: OrbitalDialStep[];
+      about?: AboutContent;
+    }): Promise<{ ok: boolean; error?: string }> => {
       try {
-        const res = await fetch('/api/admin/content', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(patch),
-        });
-        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-        if (!res.ok || !data.ok) {
-          return { ok: false, error: data.error || 'Could not publish changes.' };
-        }
+        await publishSiteContent(patch);
         return { ok: true };
-      } catch {
-        return { ok: false, error: 'Unable to reach server to publish changes.' };
+      } catch (error) {
+        const msg =
+          error instanceof Error ? error.message : 'Unable to publish changes to Firestore.';
+        return {
+          ok: false,
+          error: msg.includes('too much embedded photo data')
+            ? msg
+            : 'Unable to publish changes. Check your admin sign-in and try again.',
+        };
       }
     },
     []
@@ -215,16 +196,16 @@ export default function App() {
             introActive={navLogoHidden}
           />
           <main>
+            <MilestonesSection milestones={milestones} />
+            <TeamEngineeringSection about={aboutContent} />
+            <PedigreeSection dialSteps={dialSteps} />
+            <ProgramsSection />
             <HeroSection
               fleetMachines={fleet}
               onViewMilestones={() => scrollToSection('milestones')}
               onSelectMachineForBooking={handleSelectMachineForBooking}
               onConfigureSeat={() => scrollToSection('contact')}
             />
-            <MilestonesSection milestones={milestones} />
-            <PedigreeSection dialSteps={dialSteps} />
-            <ProgramsSection />
-            <TeamEngineeringSection about={aboutContent} />
             <RevDSection />
             <BookingConfigurator
               preselectedMachine={selectedMachine}

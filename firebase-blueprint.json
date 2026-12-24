@@ -1,0 +1,251 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Marker document authorizing a Firebase Auth UID to manage the Trimoorty Racing Team dashboard.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Authorized admin email address."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin access was granted."
+        }
+      },
+      "required": ["email"]
+    },
+    "Inquiry": {
+      "title": "Booking Inquiry",
+      "description": "Website inquiry submitted from the Booking Configurator. Contains PII and is strictly readable only by admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Prospective driver or partner full name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[0-9+()\\-\\s]{8,32}$",
+          "description": "Contact phone or WhatsApp number."
+        },
+        "machine": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Selected race machine or service."
+        },
+        "program": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Selected support tier or coaching package."
+        },
+        "eventTarget": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Target championship round, track day, or event."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional additional driver message."
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["form", "whatsapp", "email"],
+          "description": "Origin channel of the inquiry."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "booked", "archived"],
+          "description": "Follow-up status managed by admins."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of inquiry submission."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status change."
+        }
+      },
+      "required": ["name", "phone", "machine", "program", "eventTarget", "notes", "channel", "status", "createdAt"]
+    },
+    "SiteVisit": {
+      "title": "Anonymous Site Visit",
+      "description": "Privacy-safe anonymous visit event used for total, unique, and 14-day daily traffic charts.",
+      "type": "object",
+      "properties": {
+        "visitorHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Anonymous client-side visitor token hash."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "UTC date bucket key YYYY-MM-DD."
+        },
+        "isFirstVisit": {
+          "type": "boolean",
+          "description": "True when this browser had not recorded a visit previously."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the visit."
+        }
+      },
+      "required": ["visitorHash", "date", "isFirstVisit", "createdAt"]
+    },
+    "ContactClick": {
+      "title": "Contact Channel Click",
+      "description": "Anonymous click event for direct WhatsApp or Email CTA buttons.",
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": ["whatsapp", "email"],
+          "description": "Contact channel clicked by visitor."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "UTC date bucket key YYYY-MM-DD."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of click."
+        }
+      },
+      "required": ["channel", "date", "createdAt"]
+    },
+    "MilestoneDoc": {
+      "title": "Season Milestone",
+      "description": "Published milestone entry and photo gallery stored per document to stay comfortably within Firestore 1MB limits.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "venue": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "driver": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "result": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Bounded list (max 15) of bullet highlights."
+        },
+        "sessionStats": {
+          "type": "array",
+          "description": "Bounded list (max 12) of label/value session stat objects."
+        },
+        "photos": {
+          "type": "array",
+          "description": "Bounded list (max 12) of milestone photo URLs/captions."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "order", "date", "category", "title", "venue", "driver", "result", "summary", "highlights", "sessionStats", "photos", "updatedAt"]
+    },
+    "SiteContentDoc": {
+      "title": "Published Site Content Document",
+      "description": "Structured CMS payload for fleet, records, or about sections.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "description": "Bounded list (max 40) used by fleet and records documents."
+        },
+        "about": {
+          "type": "object",
+          "description": "Editable team story copy used by the about document."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authoritative list of additional admin UIDs. Managed strictly out-of-band in Firebase Console."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Booking inquiries submitted by site visitors (create-public, read/update/delete-admin)."
+    },
+    "/siteVisits/{visitId}": {
+      "schema": { "$ref": "#/entities/SiteVisit" },
+      "description": "Anonymous site visit events (create-public, read/list/delete-admin)."
+    },
+    "/contactClicks/{clickId}": {
+      "schema": { "$ref": "#/entities/ContactClick" },
+      "description": "Anonymous WhatsApp/Email click events (create-public, read/list/delete-admin)."
+    },
+    "/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/MilestoneDoc" },
+      "description": "Published season milestones and photo galleries (read-public, write-admin)."
+    },
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContentDoc" },
+      "description": "Published site configuration docs for fleet, records, and about (get-public, write-admin)."
+    }
+  }
+}

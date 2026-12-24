@@ -1,0 +1,199 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'atharva41499@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints (synchronized with firebase-blueprint.json) ---
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'phone', 'machine', 'program', 'eventTarget', 'notes', 'channel', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'phone', 'machine', 'program', 'eventTarget', 'notes', 'channel', 'status', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 32 && data.phone.matches('^[0-9+()\\-\\s]{8,32}$')
+        && data.machine is string && data.machine.size() >= 1 && data.machine.size() <= 120
+        && data.program is string && data.program.size() >= 1 && data.program.size() <= 120
+        && data.eventTarget is string && data.eventTarget.size() >= 1 && data.eventTarget.size() <= 120
+        && data.notes is string && data.notes.size() <= 1000
+        && data.channel in ['form', 'whatsapp', 'email']
+        && data.status in ['new', 'contacted', 'booked', 'archived']
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidSiteVisit(data) {
+      return data.keys().hasAll(['visitorHash', 'date', 'isFirstVisit', 'createdAt'])
+        && data.keys().hasOnly(['visitorHash', 'date', 'isFirstVisit', 'createdAt'])
+        && data.visitorHash is string && data.visitorHash.size() >= 8 && data.visitorHash.size() <= 64 && data.visitorHash.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.isFirstVisit is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContactClick(data) {
+      return data.keys().hasAll(['channel', 'date', 'createdAt'])
+        && data.keys().hasOnly(['channel', 'date', 'createdAt'])
+        && data.channel in ['whatsapp', 'email']
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMilestone(data) {
+      return data.keys().hasAll(['id', 'order', 'date', 'category', 'title', 'venue', 'driver', 'result', 'summary', 'highlights', 'sessionStats', 'photos', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'order', 'date', 'category', 'title', 'venue', 'driver', 'result', 'summary', 'highlights', 'sessionStats', 'photos', 'updatedAt'])
+        && isValidId(data.id)
+        && data.order is number
+        && data.date is string && data.date.size() <= 80
+        && data.category is string && data.category.size() <= 100
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.venue is string && data.venue.size() <= 160
+        && data.driver is string && data.driver.size() <= 120
+        && data.result is string && data.result.size() <= 160
+        && data.summary is string && data.summary.size() <= 2000
+        && data.highlights is list && data.highlights.size() <= 15
+        && (data.highlights.size() == 0 || data.highlights[0] is string)
+        && data.sessionStats is list && data.sessionStats.size() <= 12
+        && (data.sessionStats.size() == 0 || data.sessionStats[0] is map)
+        && data.photos is list && data.photos.size() <= 12
+        && (data.photos.size() == 0 || data.photos[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteContent(docId, data) {
+      return (
+        (docId == 'fleet' || docId == 'records')
+        && data.keys().hasAll(['items', 'updatedAt'])
+        && data.keys().hasOnly(['items', 'updatedAt'])
+        && data.items is list && data.items.size() <= 40
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.updatedAt is timestamp
+      ) || (
+        docId == 'about'
+        && data.keys().hasAll(['about', 'updatedAt'])
+        && data.keys().hasOnly(['about', 'updatedAt'])
+        && data.about is map
+        && data.updatedAt is timestamp
+      );
+    }
+
+    // --- Healthcheck connectivity probe ---
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // --- Admins RBAC markers (managed strictly via Firebase Console) ---
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // --- Booking Inquiries (PII strictly isolated to admins) ---
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && !('updatedAt' in incoming());
+      allow update: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // --- Anonymous Visit Events (public create-only, admin read/list/delete) ---
+    match /siteVisits/{visitId} {
+      allow get: if isValidId(visitId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(visitId)
+        && isValidSiteVisit(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(visitId) && isAdmin();
+    }
+
+    // --- Anonymous Contact Channel Clicks (public create-only, admin read/list/delete) ---
+    match /contactClicks/{clickId} {
+      allow get: if isValidId(clickId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(clickId)
+        && isValidContactClick(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(clickId) && isAdmin();
+    }
+
+    // --- Published Milestones & Galleries (public read, admin write) ---
+    match /milestones/{milestoneId} {
+      allow get: if isValidId(milestoneId);
+      allow list: if true;
+      allow create: if isValidId(milestoneId)
+        && isValidMilestone(incoming())
+        && incoming().id == milestoneId
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(milestoneId)
+        && isValidMilestone(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['order', 'date', 'category', 'title', 'venue', 'driver', 'result', 'summary', 'highlights', 'sessionStats', 'photos', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(milestoneId) && isAdmin();
+    }
+
+    // --- Published Fleet, Records, About Docs (public get, admin write) ---
+    match /siteContent/{docId} {
+      allow get: if docId in ['fleet', 'records', 'about'];
+      allow list: if false;
+      allow create: if (docId in ['fleet', 'records', 'about'])
+        && isValidSiteContent(docId, incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if (docId in ['fleet', 'records', 'about'])
+        && isValidSiteContent(docId, incoming())
+        && incoming().updatedAt == request.time
+        && (
+          ((docId == 'fleet' || docId == 'records') && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedAt'])) ||
+          (docId == 'about' && incoming().diff(existing()).affectedKeys().hasOnly(['about', 'updatedAt']))
+        )
+        && isAdmin();
+      allow delete: if (docId in ['fleet', 'records', 'about']) && isAdmin();
+    }
+  }
+}

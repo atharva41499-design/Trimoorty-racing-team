@@ -39,9 +39,10 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-5 font-mono text-xs text-zinc-400">
           {[
             { href: '#milestones', label: 'Milestones' },
+            { href: '#team', label: 'About' },
             { href: '#records', label: 'Records' },
             { href: '#programs', label: 'Programs' },
-            { href: '#team', label: 'About' },
+            { href: '#fleet', label: 'Fleet' },
           ].map((link) => (
             <a
               key={link.href}

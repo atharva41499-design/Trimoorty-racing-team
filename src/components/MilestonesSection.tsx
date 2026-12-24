@@ -68,32 +68,32 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
   return (
     <section
       id="milestones"
-      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/90 py-24"
+      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/85 pt-[104px] pb-24 sm:pt-[118px]"
     >
+      <div id="top" className="sr-only" aria-hidden="true" />
       <div className="relative z-10 mx-auto max-w-[1320px] px-6">
-        {/* Header */}
+        {/* Opening Hero Header: Lead with Celebrations & Milestones */}
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: RACE_EASE }}
           className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-end"
         >
           <div>
             <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
-              Season Highlights
+              Pune, Maharashtra · FMSCI Motorsport · Season Highlights
             </p>
-            <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
+            <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase italic sm:text-5xl lg:text-6xl">
               <MaskedReveal>Recent Milestones &amp; Race Gallery</MaskedReveal>
-            </h2>
-            <p className="mt-3 max-w-2xl text-base text-zinc-400">
-              Official season highlights and track photography featuring{' '}
+            </h1>
+            <p className="mt-3 max-w-2xl text-base text-zinc-300">
+              Official celebrations, podium finishes, and track photography featuring{' '}
               <strong className="font-bold text-white">Vineet Mane</strong> &amp;{' '}
               <strong className="font-bold text-white">Aditya Mahale</strong> across national
               circuit rounds and Maharashtra motorsport events.
             </p>
           </div>
-          <span className="font-mono text-xs text-zinc-400 uppercase tabular-nums">
+          <span className="shrink-0 font-mono text-xs text-zinc-400 uppercase tabular-nums">
             {String(milestones.length).padStart(2, '0')} Season Milestones
           </span>
         </motion.div>

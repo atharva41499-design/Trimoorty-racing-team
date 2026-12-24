@@ -106,8 +106,8 @@ export function HeroSection({
   return (
     <section
       ref={sectionRef}
-      id="top"
-      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/72 pt-[68px]"
+      id="fleet"
+      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/78 pt-10"
     >
       <div className="relative mx-auto grid max-w-[1320px] grid-cols-1 items-stretch gap-10 px-6 py-12 lg:grid-cols-12 lg:py-16">
         {/* Left: Crisp Editorial Typography */}
@@ -126,7 +126,7 @@ export function HeroSection({
               <span className="mx-2 font-bold text-gradient-racing">·</span> Formula LGBF1300
             </motion.p>
 
-            <h1 className="font-display text-balance text-5xl leading-[0.92] font-extrabold tracking-tight text-white uppercase italic sm:text-6xl lg:text-[5.25rem]">
+            <h2 className="font-display text-balance text-5xl leading-[0.92] font-extrabold tracking-tight text-white uppercase italic sm:text-6xl lg:text-[5rem]">
               <span className="block overflow-hidden">
                 <motion.span
                   className="block"
@@ -157,7 +157,7 @@ export function HeroSection({
                   No Mercy.
                 </motion.span>
               </span>
-            </h1>
+            </h2>
 
             <motion.p
               initial={prefersReduced ? false : { opacity: 0, y: 12 }}

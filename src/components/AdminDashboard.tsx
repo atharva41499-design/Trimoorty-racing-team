@@ -6,10 +6,8 @@ import {
   Check,
   Edit3,
   Eye,
-  EyeOff,
   Inbox,
   Info,
-  KeyRound,
   Lock,
   LogOut,
   MessageSquare,
@@ -37,52 +35,20 @@ import {
   type OrbitalDialStep,
   type SeasonMilestoneEntry,
 } from '../data/siteContent';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { auth, googleProvider } from '../firebase';
+import {
+  checkIsAdminUser,
+  deleteInquiryDoc,
+  fetchAdminOverview,
+  updateInquiryStatusDoc,
+  type InquiryRecord,
+  type InquiryStatus,
+  type OverviewPayload,
+} from '../services/firestoreService';
 import { RACE_EASE } from './MotionPrimitives';
 
 type AdminTab = 'overview' | 'inquiries' | 'milestones' | 'records' | 'fleet' | 'about';
-type AuthMode = 'env' | 'claimed' | 'setup';
-type InquiryStatus = 'new' | 'contacted' | 'booked' | 'archived';
-
-interface InquiryRecord {
-  id: string;
-  name: string;
-  phone: string;
-  machine: string;
-  program: string;
-  eventTarget: string;
-  notes: string;
-  channel: 'form' | 'whatsapp' | 'email';
-  status: InquiryStatus;
-  createdAt: string;
-}
-
-interface DailyVisitBucket {
-  date: string;
-  visits: number;
-  unique: number;
-}
-
-interface OverviewPayload {
-  analytics: {
-    totalVisits: number;
-    uniqueVisitors: number;
-    todayVisits: number;
-    todayUnique: number;
-    totalInquiries: number;
-    newInquiries: number;
-    whatsappClicks: number;
-    emailClicks: number;
-    lastVisitAt: string | null;
-    dailyVisits: DailyVisitBucket[];
-  };
-  inquiries: InquiryRecord[];
-  contentStats: {
-    milestones: number | null;
-    photos: number | null;
-    fleet: number | null;
-    records: number | null;
-  };
-}
 
 interface PersistPatch {
   milestones?: SeasonMilestoneEntry[];
@@ -103,10 +69,7 @@ interface AdminDashboardProps {
   aboutContent: AboutContent;
   onUpdateAbout: (about: AboutContent) => void;
   onResetAll: () => void;
-  onPersistContent: (
-    patch: PersistPatch,
-    token: string | null
-  ) => Promise<{ ok: boolean; error?: string }>;
+  onPersistContent: (patch: PersistPatch) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const INPUT_CLS =
@@ -171,14 +134,10 @@ export function AdminDashboard({
   onResetAll,
   onPersistContent,
 }: AdminDashboardProps) {
-  // Keep session Bearer token strictly in React memory (never persisted to localStorage)
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(false);
-
-  const [passwordInput, setPasswordInput] = useState('');
-  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
@@ -195,11 +154,6 @@ export function AdminDashboard({
   const [inquiryFilter, setInquiryFilter] = useState<'all' | InquiryStatus>('all');
   const [updatingInquiryId, setUpdatingInquiryId] = useState<string | null>(null);
 
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [nextPassword, setNextPassword] = useState('');
-  const [confirmNextPassword, setConfirmNextPassword] = useState('');
-  const [passwordChangeBusy, setPasswordChangeBusy] = useState(false);
-
   const [editingFleet, setEditingFleet] = useState<RaceMachine | null>(null);
   const [editingMilestone, setEditingMilestone] = useState<SeasonMilestoneEntry | null>(null);
   const [editingDialStep, setEditingDialStep] = useState<OrbitalDialStep | null>(null);
@@ -207,7 +161,7 @@ export function AdminDashboard({
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
   const [newPhotoCaption, setNewPhotoCaption] = useState('');
 
-  const isAuthenticated = Boolean(adminToken);
+  const isAuthenticated = Boolean(currentUser && isAdmin);
 
   const notify = useCallback((text: string, tone: 'ok' | 'err' = 'ok') => {
     setToast({ text, tone });
@@ -223,74 +177,53 @@ export function AdminDashboard({
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const fetchOverview = useCallback(
-    async (token: string) => {
-      setLoadingOverview(true);
-      setOverviewError('');
-      try {
-        const res = await fetch('/api/admin/overview', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.status === 401) {
-          setAdminToken(null);
-          setOverview(null);
-          setAuthError('Session expired. Please sign in again.');
-          return;
-        }
-        const data = (await res.json()) as { ok?: boolean; error?: string } & Partial<OverviewPayload>;
-        if (!res.ok || !data.ok || !data.analytics || !Array.isArray(data.inquiries)) {
-          setOverviewError(data.error || 'Failed to load dashboard overview.');
-          return;
-        }
-        setOverview({
-          analytics: data.analytics,
-          inquiries: data.inquiries,
-          contentStats: data.contentStats ?? {
-            milestones: null,
-            photos: null,
-            fleet: null,
-            records: null,
-          },
-        });
-      } catch {
-        setOverviewError('Unable to reach server for analytics.');
-      } finally {
-        setLoadingOverview(false);
-      }
-    },
-    []
-  );
-
-  // Check server auth mode (first-run setup vs sign-in) when modal opens
-  useEffect(() => {
-    if (!isOpen) return;
-    if (adminToken) {
-      void fetchOverview(adminToken);
-      return;
+  const loadOverview = useCallback(async () => {
+    setLoadingOverview(true);
+    setOverviewError('');
+    try {
+      const data = await fetchAdminOverview();
+      setOverview(data);
+    } catch {
+      setOverviewError('Unable to load analytics and inquiries from Firestore.');
+    } finally {
+      setLoadingOverview(false);
     }
-    let cancelled = false;
-    setCheckingAuth(true);
-    setAuthError('');
-    fetch('/api/admin/status')
-      .then((res) => res.json())
-      .then((data: { ok?: boolean; mode?: AuthMode }) => {
-        if (!cancelled && data.ok && data.mode) {
-          setAuthMode(data.mode);
+  }, []);
+
+  // Subscribe to Firebase Auth state once modal opens
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setCurrentUser(user);
+      if (!user) {
+        setIsAdmin(false);
+        setOverview(null);
+        setAuthReady(true);
+        return;
+      }
+      setCheckingAuth(true);
+      setAuthError('');
+      try {
+        const allowed = await checkIsAdminUser();
+        setIsAdmin(allowed);
+        if (!allowed) {
+          setOverview(null);
         }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAuthMode('claimed');
-          setAuthError('Unable to reach server.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setCheckingAuth(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, adminToken, fetchOverview]);
+      } catch {
+        setIsAdmin(false);
+        setAuthError('Could not verify admin permissions.');
+      } finally {
+        setCheckingAuth(false);
+        setAuthReady(true);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  // Fetch live overview whenever admin modal is open & user is authenticated as admin
+  useEffect(() => {
+    if (!isOpen || !authReady || !isAuthenticated) return;
+    void loadOverview();
+  }, [isOpen, authReady, isAuthenticated, loadOverview]);
 
   const totalMilestonePhotos = useMemo(
     () => milestones.reduce((sum, m) => sum + (Array.isArray(m.photos) ? m.photos.length : 0), 0),
@@ -323,159 +256,59 @@ export function AdminDashboard({
 
   const persist = async (patch: PersistPatch, successMsg: string) => {
     setSavingContent(true);
-    const result = await onPersistContent(patch, adminToken);
+    const result = await onPersistContent(patch);
     setSavingContent(false);
     if (result.ok) {
       notify(successMsg, 'ok');
-      if (adminToken) void fetchOverview(adminToken);
+      if (isAuthenticated) void loadOverview();
     } else {
-      notify(result.error || 'Saved locally, but server sync failed.', 'err');
+      notify(result.error || 'Saved locally, but cloud sync failed.', 'err');
     }
   };
 
-  const handleSetupPassword = async (e: FormEvent) => {
-    e.preventDefault();
-    if (passwordInput.length < 6) {
-      setAuthError('Password must be at least 6 characters.');
-      return;
-    }
-    if (passwordInput !== confirmPasswordInput) {
-      setAuthError('Passwords do not match.');
-      return;
-    }
+  const handleGoogleSignIn = async () => {
     setAuthBusy(true);
     setAuthError('');
     try {
-      const res = await fetch('/api/admin/setup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: passwordInput }),
-      });
-      const data = (await res.json()) as { ok?: boolean; token?: string; error?: string };
-      if (!res.ok || !data.ok || !data.token) {
-        setAuthError(data.error || 'Could not create admin password.');
-        return;
+      await signInWithPopup(auth, googleProvider);
+      notify('Signed in.');
+    } catch (error) {
+      const code =
+        error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+      if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Sign-in popup was closed.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          'This domain is not yet authorized in Firebase Authentication → Authorized domains.'
+        );
+      } else {
+        setAuthError('Unable to sign in with Google. Please try again.');
       }
-      setAdminToken(data.token);
-      setAuthMode('claimed');
-      setActiveTab('overview');
-      setPasswordInput('');
-      setConfirmPasswordInput('');
-      notify('Admin password saved and signed in.');
-    } catch {
-      setAuthError('Unable to reach server.');
     } finally {
       setAuthBusy(false);
     }
   };
 
-  const handleLogin = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!passwordInput.trim()) {
-      setAuthError('Enter the admin password.');
-      return;
-    }
-    setAuthBusy(true);
-    setAuthError('');
+  const handleLogout = async () => {
     try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: passwordInput }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        token?: string;
-        error?: string;
-        mode?: AuthMode;
-      };
-      if (data.mode === 'setup') {
-        setAuthMode('setup');
-        setAuthError('Create your admin password first.');
-        return;
-      }
-      if (!res.ok || !data.ok || !data.token) {
-        setAuthError(data.error || 'Incorrect password.');
-        setPasswordInput('');
-        return;
-      }
-      setAdminToken(data.token);
-      setActiveTab('overview');
-      setPasswordInput('');
-      setAuthError('');
-      notify('Admin session unlocked.');
+      await signOut(auth);
     } catch {
-      setAuthError('Unable to reach authentication server.');
-    } finally {
-      setAuthBusy(false);
+      // Ignore sign-out errors
     }
-  };
-
-  const handleLogout = () => {
-    setAdminToken(null);
+    setCurrentUser(null);
+    setIsAdmin(false);
     setOverview(null);
-    setPasswordInput('');
-    setConfirmPasswordInput('');
     setEditingFleet(null);
     setEditingMilestone(null);
     setEditingDialStep(null);
     setConfirmReset(false);
-    setShowPasswordForm(false);
-  };
-
-  const handleChangePassword = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!adminToken) return;
-    if (nextPassword.length < 6) {
-      notify('New password must be at least 6 characters.', 'err');
-      return;
-    }
-    if (nextPassword !== confirmNextPassword) {
-      notify('New passwords do not match.', 'err');
-      return;
-    }
-    setPasswordChangeBusy(true);
-    try {
-      const res = await fetch('/api/admin/password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify({ newPassword: nextPassword }),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !data.ok) {
-        notify(data.error || 'Could not update password.', 'err');
-        return;
-      }
-      setNextPassword('');
-      setConfirmNextPassword('');
-      setShowPasswordForm(false);
-      notify('Admin password updated.');
-    } catch {
-      notify('Unable to reach server.', 'err');
-    } finally {
-      setPasswordChangeBusy(false);
-    }
   };
 
   const handleUpdateInquiryStatus = async (id: string, status: InquiryStatus) => {
-    if (!adminToken) return;
+    if (!isAuthenticated) return;
     setUpdatingInquiryId(id);
     try {
-      const res = await fetch(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify({ status }),
-      });
-      if (!res.ok) {
-        notify('Failed to update inquiry status.', 'err');
-        return;
-      }
+      await updateInquiryStatusDoc(id, status);
       setOverview((prev) => {
         if (!prev) return prev;
         const inquiries = prev.inquiries.map((inq) =>
@@ -492,24 +325,17 @@ export function AdminDashboard({
       });
       notify(`Marked inquiry as ${status}.`);
     } catch {
-      notify('Unable to update inquiry.', 'err');
+      notify('Unable to update inquiry status.', 'err');
     } finally {
       setUpdatingInquiryId(null);
     }
   };
 
   const handleDeleteInquiry = async (id: string) => {
-    if (!adminToken) return;
+    if (!isAuthenticated) return;
     setUpdatingInquiryId(id);
     try {
-      const res = await fetch(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${adminToken}` },
-      });
-      if (!res.ok) {
-        notify('Failed to delete inquiry.', 'err');
-        return;
-      }
+      await deleteInquiryDoc(id);
       setOverview((prev) => {
         if (!prev) return prev;
         const inquiries = prev.inquiries.filter((inq) => inq.id !== id);
@@ -783,16 +609,13 @@ export function AdminDashboard({
         </AnimatePresence>
 
         {/* Auth Gate */}
-        {checkingAuth ? (
+        {!authReady || checkingAuth ? (
           <div className="flex flex-1 items-center justify-center font-mono text-xs text-zinc-400 uppercase">
             Checking admin access...
           </div>
         ) : !isAuthenticated ? (
           <div className="flex flex-1 items-center justify-center p-6">
-            <form
-              onSubmit={authMode === 'setup' ? handleSetupPassword : handleLogin}
-              className="w-full max-w-md border border-white/15 bg-[#050507] p-8 text-center"
-            >
+            <div className="w-full max-w-md border border-white/15 bg-[#050507] p-8 text-center">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-white p-1.5">
                 <img
                   src="/logo.png"
@@ -804,74 +627,60 @@ export function AdminDashboard({
 
               <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#D91E2A] uppercase">
                 <Lock className="h-3 w-3" />
-                <span>{authMode === 'setup' ? 'First-Run Setup' : 'Protected Area'}</span>
+                <span>Protected Area</span>
               </div>
 
               <h3 className="font-display text-2xl font-extrabold text-white uppercase">
-                {authMode === 'setup' ? 'Create Admin Password' : 'Team Admin Sign In'}
+                {currentUser ? 'Access Not Granted' : 'Team Admin Sign In'}
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-                {authMode === 'setup'
-                  ? 'Set the password your team will use to view visitor stats, read inquiries, and publish milestones or photos.'
-                  : 'Sign in to check website visitors, manage inquiries, and publish site updates.'}
-              </p>
 
-              <div className="mt-6 space-y-3.5 text-left">
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    placeholder={
-                      authMode === 'setup' ? 'Create password (min 6 chars)' : 'Admin password'
-                    }
-                    autoComplete={authMode === 'setup' ? 'new-password' : 'current-password'}
-                    className="w-full border border-white/20 bg-black py-3 pr-11 pl-4 font-mono text-sm text-white placeholder:text-zinc-600 focus:border-[#D91E2A] focus:outline-none"
-                    autoFocus
-                  />
+              {currentUser ? (
+                <div className="mt-4 space-y-4">
+                  <p className="text-xs leading-relaxed text-zinc-400">
+                    Signed in as <strong className="text-white">{currentUser.email}</strong>, which
+                    does not have admin access yet. To grant access, add this UID under the{' '}
+                    <code className="text-zinc-200">admins</code> collection in Firebase Console:
+                  </p>
+                  <div className="break-all border border-white/15 bg-black px-3 py-2 font-mono text-[11px] text-zinc-200">
+                    {currentUser.uid}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-zinc-500 hover:text-zinc-200"
+                    onClick={() => void handleLogout()}
+                    className="w-full cursor-pointer rounded-sm border border-white/25 bg-black py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:border-[#D91E2A]"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    Sign Out &amp; Switch Account
                   </button>
                 </div>
-
-                {authMode === 'setup' && (
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={confirmPasswordInput}
-                    onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                    placeholder="Confirm password"
-                    autoComplete="new-password"
-                    className="w-full border border-white/20 bg-black px-4 py-3 font-mono text-sm text-white placeholder:text-zinc-600 focus:border-[#D91E2A] focus:outline-none"
-                  />
-                )}
-
-                {authError && (
-                  <p
-                    role="alert"
-                    className="border border-[#D91E2A]/60 bg-[#D91E2A]/15 px-3 py-2 font-mono text-xs text-red-200"
-                  >
-                    {authError}
+              ) : (
+                <>
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                    Sign in with an authorized Google account to view live website visitors, manage
+                    inquiries, and publish milestones or photos directly to the cloud.
                   </p>
-                )}
 
-                <button
-                  type="submit"
-                  disabled={authBusy}
-                  className="w-full cursor-pointer rounded-sm bg-[#D91E2A] py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621] disabled:opacity-60"
-                >
-                  {authBusy
-                    ? 'Please wait...'
-                    : authMode === 'setup'
-                      ? 'Save Password & Enter'
-                      : 'Unlock Dashboard'}
-                </button>
-              </div>
-            </form>
+                  <div className="mt-6 space-y-3.5">
+                    {authError && (
+                      <p
+                        role="alert"
+                        className="border border-[#D91E2A]/60 bg-[#D91E2A]/15 px-3 py-2 font-mono text-xs text-red-200"
+                      >
+                        {authError}
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={authBusy}
+                      onClick={() => void handleGoogleSignIn()}
+                      className="w-full cursor-pointer rounded-sm bg-gradient-racing py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-opacity disabled:opacity-60"
+                    >
+                      {authBusy ? 'Signing In...' : 'Sign In With Google'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -979,7 +788,7 @@ export function AdminDashboard({
                     </div>
                     <button
                       type="button"
-                      onClick={() => adminToken && void fetchOverview(adminToken)}
+                      onClick={() => void loadOverview()}
                       disabled={loadingOverview}
                       className="inline-flex cursor-pointer items-center gap-2 border border-white/20 bg-black px-3.5 py-2 font-mono text-xs font-semibold text-zinc-200 uppercase transition-colors hover:border-[#D91E2A] hover:text-white disabled:opacity-60"
                     >
@@ -1225,49 +1034,6 @@ export function AdminDashboard({
                         </div>
                       </div>
 
-                      {authMode === 'claimed' && (
-                        <div className="border border-white/10 bg-[#050507] p-5">
-                          <button
-                            type="button"
-                            onClick={() => setShowPasswordForm((p) => !p)}
-                            className="flex w-full cursor-pointer items-center justify-between font-mono text-xs font-semibold text-zinc-200 uppercase hover:text-white"
-                          >
-                            <span className="inline-flex items-center gap-2">
-                              <KeyRound className="h-3.5 w-3.5 text-[#D91E2A]" />
-                              Change Admin Password
-                            </span>
-                            <span className="text-zinc-500">{showPasswordForm ? '−' : '+'}</span>
-                          </button>
-
-                          {showPasswordForm && (
-                            <form onSubmit={handleChangePassword} className="mt-4 space-y-2.5">
-                              <input
-                                type="password"
-                                value={nextPassword}
-                                onChange={(e) => setNextPassword(e.target.value)}
-                                placeholder="New password (min 6 chars)"
-                                autoComplete="new-password"
-                                className={INPUT_CLS}
-                              />
-                              <input
-                                type="password"
-                                value={confirmNextPassword}
-                                onChange={(e) => setConfirmNextPassword(e.target.value)}
-                                placeholder="Confirm new password"
-                                autoComplete="new-password"
-                                className={INPUT_CLS}
-                              />
-                              <button
-                                type="submit"
-                                disabled={passwordChangeBusy}
-                                className="w-full cursor-pointer bg-[#D91E2A] py-2 font-mono text-xs font-bold text-white uppercase transition-colors hover:bg-[#B81621] disabled:opacity-60"
-                              >
-                                {passwordChangeBusy ? 'Updating...' : 'Update Password'}
-                              </button>
-                            </form>
-                          )}
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -1288,7 +1054,7 @@ export function AdminDashboard({
                     </div>
                     <button
                       type="button"
-                      onClick={() => adminToken && void fetchOverview(adminToken)}
+                      onClick={() => void loadOverview()}
                       disabled={loadingOverview}
                       className="inline-flex cursor-pointer items-center gap-2 border border-white/20 bg-black px-3.5 py-2 font-mono text-xs font-semibold text-zinc-200 uppercase transition-colors hover:border-[#D91E2A] hover:text-white"
                     >

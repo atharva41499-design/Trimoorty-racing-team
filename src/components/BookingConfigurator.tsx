@@ -7,6 +7,7 @@ import {
   RACE_EASE,
   ScrollDepthStage,
 } from './MotionPrimitives';
+import { recordContactClick, submitBookingInquiry } from '../services/firestoreService';
 
 interface BookingConfiguratorProps {
   preselectedMachine: string;
@@ -102,12 +103,7 @@ export function BookingConfigurator({
   )}&body=${encodeURIComponent(buildMessage())}`;
 
   const trackContactClick = (channel: 'whatsapp' | 'email') => {
-    fetch('/api/analytics/contact-click', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ channel }),
-      keepalive: true,
-    }).catch(() => {
+    recordContactClick(channel).catch(() => {
       // Non-blocking analytics ping
     });
   };
@@ -131,20 +127,16 @@ export function BookingConfigurator({
     setSubmitting(true);
     setSaveStatus(null);
     try {
-      const res = await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: cleanedName,
-          phone: cleanedPhone,
-          machine,
-          program: activeTierObj.title,
-          eventTarget,
-          notes: notes.trim(),
-          channel: 'form',
-        }),
+      await submitBookingInquiry({
+        name: cleanedName,
+        phone: cleanedPhone,
+        machine,
+        program: activeTierObj.title,
+        eventTarget,
+        notes: notes.trim(),
+        channel: 'form',
       });
-      setSaveStatus(res.ok ? 'saved' : 'error');
+      setSaveStatus('saved');
     } catch {
       setSaveStatus('error');
     } finally {
