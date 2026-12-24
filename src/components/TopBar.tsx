@@ -16,7 +16,7 @@ interface TopBarProps {
 
 const NAV_LINKS = [
   { href: '#milestones', label: 'Milestones' },
-  { href: '#pedigree', label: 'Pedigree' },
+  { href: '#records', label: 'Records' },
   { href: '#team', label: 'About' },
   { href: '#revd', label: "REV'D" },
 ];

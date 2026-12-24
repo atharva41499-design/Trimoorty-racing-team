@@ -71,6 +71,8 @@ export function BookingConfigurator({
   const [errorMsg, setErrorMsg] = useState('');
   const [errorNonce, setErrorNonce] = useState(0);
   const [submittedSummary, setSubmittedSummary] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'error' | null>(null);
   const prefersReduced = useReducedMotion();
 
   useEffect(() => {
@@ -99,7 +101,18 @@ export function BookingConfigurator({
     `Website Inquiry: ${machine} — ${eventTarget}`
   )}&body=${encodeURIComponent(buildMessage())}`;
 
-  const handleSubmit = (e: FormEvent) => {
+  const trackContactClick = (channel: 'whatsapp' | 'email') => {
+    fetch('/api/analytics/contact-click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channel }),
+      keepalive: true,
+    }).catch(() => {
+      // Non-blocking analytics ping
+    });
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleanedName = name.trim();
     const cleanedPhone = phone.trim();
@@ -115,6 +128,28 @@ export function BookingConfigurator({
     }
     setErrorMsg('');
     setSubmittedSummary(buildMessage());
+    setSubmitting(true);
+    setSaveStatus(null);
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: cleanedName,
+          phone: cleanedPhone,
+          machine,
+          program: activeTierObj.title,
+          eventTarget,
+          notes: notes.trim(),
+          channel: 'form',
+        }),
+      });
+      setSaveStatus(res.ok ? 'saved' : 'error');
+    } catch {
+      setSaveStatus('error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -214,46 +249,67 @@ export function BookingConfigurator({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 border border-white/10 bg-[#0B0B10] p-6 sm:grid-cols-2">
-                <div>
-                  <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
-                    <Phone className="h-3.5 w-3.5" /> Call / WhatsApp
+              <div className="border border-white/10 bg-[#0B0B10] p-6">
+                <div className="mb-5 flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-16 shrink-0 items-center justify-center overflow-hidden border border-white/20 bg-white p-1">
+                      <img
+                        src="/logo.png"
+                        alt="Trimoorty Racing Team"
+                        className="h-full w-full object-contain"
+                        referrerPolicy="no-referrer"
+                      />
+                    </span>
+                    <span className="font-display text-lg font-bold tracking-wider text-white uppercase">
+                      Trimoorty Racing
+                    </span>
                   </div>
-                  <div className="mt-2 space-y-1 font-mono text-sm font-semibold text-white tabular-nums">
-                    <a
-                      href="tel:+917745882845"
-                      className="block transition-colors hover:text-[#D91E2A]"
-                    >
-                      +91 77458 82845
-                    </a>
-                    <a
-                      href="tel:+917498811455"
-                      className="block transition-colors hover:text-[#D91E2A]"
-                    >
-                      +91 74988 11455
-                    </a>
-                  </div>
+                  <span className="font-mono text-[11px] text-zinc-400">
+                    Pune · Direct Desk
+                  </span>
                 </div>
 
-                <div>
-                  <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
-                    <Mail className="h-3.5 w-3.5" /> Email &amp; Social
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
+                      <Phone className="h-3.5 w-3.5" /> Call / WhatsApp
+                    </div>
+                    <div className="mt-2 space-y-1 font-mono text-sm font-semibold text-white tabular-nums">
+                      <a
+                        href="tel:+917745882845"
+                        className="block transition-colors hover:text-[#D91E2A]"
+                      >
+                        +91 77458 82845
+                      </a>
+                      <a
+                        href="tel:+917498811455"
+                        className="block transition-colors hover:text-[#D91E2A]"
+                      >
+                        +91 74988 11455
+                      </a>
+                    </div>
                   </div>
-                  <div className="mt-2 space-y-1 text-sm text-zinc-200">
-                    <a
-                      href="mailto:trimoortyracingteam@gmail.com"
-                      className="block truncate font-semibold transition-colors hover:text-[#D91E2A]"
-                    >
-                      trimoortyracingteam@gmail.com
-                    </a>
-                    <a
-                      href="https://www.instagram.com/trimoortyracingteam/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block text-xs font-medium text-zinc-400 underline decoration-[#D91E2A] underline-offset-4 hover:text-white"
-                    >
-                      @trimoortyracingteam
-                    </a>
+
+                  <div>
+                    <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
+                      <Mail className="h-3.5 w-3.5" /> Email &amp; Social
+                    </div>
+                    <div className="mt-2 space-y-1 text-sm text-zinc-200">
+                      <a
+                        href="mailto:trimoortyracingteam@gmail.com"
+                        className="block truncate font-semibold transition-colors hover:text-[#D91E2A]"
+                      >
+                        trimoortyracingteam@gmail.com
+                      </a>
+                      <a
+                        href="https://www.instagram.com/trimoortyracingteam/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block text-xs font-medium text-zinc-400 underline decoration-[#D91E2A] underline-offset-4 hover:text-white"
+                      >
+                        @trimoortyracingteam
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -371,18 +427,22 @@ export function BookingConfigurator({
                 <div className="flex flex-col gap-3 pt-1 sm:flex-row">
                   <motion.button
                     type="submit"
+                    disabled={submitting}
                     whileHover={prefersReduced ? undefined : { y: -1 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621]"
+                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621] disabled:opacity-60"
                   >
                     <ButtonSheen />
-                    <span className="relative z-10">Prepare Inquiry</span>
+                    <span className="relative z-10">
+                      {submitting ? 'Sending...' : 'Prepare Inquiry'}
+                    </span>
                   </motion.button>
 
                   <motion.a
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackContactClick('whatsapp')}
                     whileHover={prefersReduced ? undefined : { y: -1 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.98 }}
                     className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-white/25 bg-black px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
@@ -404,7 +464,13 @@ export function BookingConfigurator({
                   >
                     <div className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                      <span>Inquiry Prepared — Ready to Send</span>
+                      <span>
+                        {saveStatus === 'saved'
+                          ? 'Saved to Team Inbox — Ready to Send'
+                          : saveStatus === 'error'
+                            ? 'Prepared — Send via WhatsApp or Email Below'
+                            : 'Inquiry Prepared — Ready to Send'}
+                      </span>
                     </div>
                     <pre className="mt-3 overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-zinc-300">
                       {submittedSummary}
@@ -414,12 +480,14 @@ export function BookingConfigurator({
                         href={whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => trackContactClick('whatsapp')}
                         className="inline-flex items-center gap-2 rounded-sm bg-[#D91E2A] px-4 py-2 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621]"
                       >
                         Send via WhatsApp
                       </a>
                       <a
                         href={mailtoHref}
+                        onClick={() => trackContactClick('email')}
                         className="inline-flex items-center gap-2 rounded-sm border border-white/25 bg-black px-4 py-2 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors hover:border-white/50"
                       >
                         Send via Email

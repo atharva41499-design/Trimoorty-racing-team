@@ -162,14 +162,24 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
                     {lightbox.milestone.title}
                   </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setLightbox(null)}
-                  aria-label="Close lightbox"
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-white/20 bg-white/5 text-white transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="hidden h-9 w-16 items-center justify-center overflow-hidden border border-white/20 bg-white p-1 sm:flex">
+                    <img
+                      src="/logo.png"
+                      alt="Trimoorty Racing Team"
+                      className="h-full w-full object-contain"
+                      referrerPolicy="no-referrer"
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightbox(null)}
+                    aria-label="Close lightbox"
+                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-white/20 bg-white/5 text-white transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               <div className="relative aspect-video w-full bg-black">

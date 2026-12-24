@@ -289,6 +289,15 @@ export function HeroSection({
               machines={machines}
               onCycleCar={() => stepCar(1)}
             />
+            <span className="pointer-events-none absolute bottom-3.5 left-4 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-white p-1 opacity-90 select-none">
+              <img
+                src="/logo.png"
+                alt=""
+                aria-hidden="true"
+                className="h-full w-full object-contain"
+                referrerPolicy="no-referrer"
+              />
+            </span>
           </div>
 
           {/* 4-Machine Selector Strip */}

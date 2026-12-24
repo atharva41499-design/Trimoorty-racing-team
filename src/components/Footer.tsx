@@ -14,10 +14,10 @@ export function Footer() {
         className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-6 px-6 sm:flex-row sm:items-center"
       >
         <div className="flex items-center gap-3">
-          <motion.span
-            whileHover={prefersReduced ? undefined : { rotate: -8, scale: 1.08 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white p-1"
+          <a
+            href="#top"
+            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white p-1 transition-colors hover:border-[#D91E2A]"
+            aria-label="Trimoorty Racing Team Home"
           >
             <img
               src="/logo.png"
@@ -25,7 +25,7 @@ export function Footer() {
               className="h-full w-full object-contain"
               referrerPolicy="no-referrer"
             />
-          </motion.span>
+          </a>
           <div>
             <div className="font-display text-base font-bold tracking-wider text-white uppercase">
               Trimoorty Racing Team
@@ -39,7 +39,7 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-5 font-mono text-xs text-zinc-400">
           {[
             { href: '#milestones', label: 'Milestones' },
-            { href: '#pedigree', label: 'Pedigree' },
+            { href: '#records', label: 'Records' },
             { href: '#team', label: 'About' },
           ].map((link) => (
             <a

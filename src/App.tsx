@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { ThreeSpeedScene } from './components/ThreeSpeedScene';
 import { TopBar } from './components/TopBar';
@@ -35,10 +35,108 @@ export default function App() {
     clearLegacyStorage();
   }, []);
 
+  // Log 1 anonymous visit per browser session (safe under StrictMode & tab refreshes)
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('trimoorty_visit_logged')) return;
+      sessionStorage.setItem('trimoorty_visit_logged', '1');
+      let visitorId = localStorage.getItem('trimoorty_anon_vid');
+      if (!visitorId) {
+        visitorId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem('trimoorty_anon_vid', visitorId);
+      }
+      fetch('/api/analytics/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitorId }),
+        keepalive: true,
+      }).catch(() => {
+        // Non-blocking analytics ping
+      });
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
   const [fleet, setFleet] = useState<RaceMachine[]>(loadFleetFromStorage);
   const [milestones, setMilestones] = useState<SeasonMilestoneEntry[]>(loadMilestonesFromStorage);
   const [aboutContent, setAboutContent] = useState<AboutContent>(loadAboutFromStorage);
   const [dialSteps, setDialSteps] = useState<OrbitalDialStep[]>(loadDialStepsFromStorage);
+
+  // Hydrate published edits from server so all site visitors see admin updates
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/content')
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            ok?: boolean;
+            content?: {
+              milestones?: SeasonMilestoneEntry[] | null;
+              fleet?: RaceMachine[] | null;
+              records?: OrbitalDialStep[] | null;
+              about?: AboutContent | null;
+            };
+          } | null
+        ) => {
+          if (cancelled || !data?.ok || !data.content) return;
+          if (Array.isArray(data.content.milestones) && data.content.milestones.length > 0) {
+            setMilestones(data.content.milestones);
+          }
+          if (Array.isArray(data.content.fleet) && data.content.fleet.length > 0) {
+            setFleet(data.content.fleet);
+          }
+          if (Array.isArray(data.content.records) && data.content.records.length > 0) {
+            setDialSteps(data.content.records);
+          }
+          if (data.content.about && typeof data.content.about === 'object') {
+            setAboutContent(data.content.about);
+          }
+        }
+      )
+      .catch(() => {
+        // Fall back to local/default bundled data if server is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handlePersistContent = useCallback(
+    async (
+      patch: {
+        milestones?: SeasonMilestoneEntry[];
+        fleet?: RaceMachine[];
+        records?: OrbitalDialStep[];
+        about?: AboutContent;
+      },
+      token: string | null
+    ): Promise<{ ok: boolean; error?: string }> => {
+      if (!token) return { ok: false, error: 'Sign in required to publish changes.' };
+      try {
+        const res = await fetch('/api/admin/content', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(patch),
+        });
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !data.ok) {
+          return { ok: false, error: data.error || 'Could not publish changes.' };
+        }
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Unable to reach server to publish changes.' };
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     try {
@@ -134,6 +232,7 @@ export default function App() {
           aboutContent={aboutContent}
           onUpdateAbout={setAboutContent}
           onResetAll={handleResetAll}
+          onPersistContent={handlePersistContent}
         />
       </div>
     </MotionConfig>
