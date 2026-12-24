@@ -107,7 +107,7 @@ export function HeroSection({
     <section
       ref={sectionRef}
       id="top"
-      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/85 pt-[68px]"
+      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/72 pt-[68px]"
     >
       <div className="relative mx-auto grid max-w-[1320px] grid-cols-1 items-stretch gap-10 px-6 py-12 lg:grid-cols-12 lg:py-16">
         {/* Left: Crisp Editorial Typography */}
@@ -122,8 +122,8 @@ export function HeroSection({
               transition={{ duration: 0.48, ease: RACE_EASE }}
               className="mb-4 font-mono text-xs tracking-[0.16em] text-zinc-400 uppercase"
             >
-              Pune, Maharashtra <span className="mx-2 text-[#D91E2A]">·</span> FMSCI Motorsport{' '}
-              <span className="mx-2 text-[#D91E2A]">·</span> Formula LGBF1300
+              Pune, Maharashtra <span className="mx-2 font-bold text-gradient-racing">·</span> FMSCI Motorsport{' '}
+              <span className="mx-2 font-bold text-gradient-racing">·</span> Formula LGBF1300
             </motion.p>
 
             <h1 className="font-display text-balance text-5xl leading-[0.92] font-extrabold tracking-tight text-white uppercase italic sm:text-6xl lg:text-[5.25rem]">
@@ -149,7 +149,7 @@ export function HeroSection({
               </span>
               <span className="block overflow-hidden">
                 <motion.span
-                  className="inline-block pr-2 text-[#D91E2A]"
+                  className="inline-block pr-2 text-gradient-racing"
                   initial={prefersReduced ? false : { y: '108%' }}
                   animate={{ y: '0%' }}
                   transition={{ duration: 0.62, delay: 0.16, ease: RACE_EASE }}
@@ -185,7 +185,7 @@ export function HeroSection({
                 whileHover={prefersReduced ? undefined : { y: -1 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.98 }}
                 transition={{ duration: 0.16, ease: RACE_EASE }}
-                className="group relative inline-flex shrink-0 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-7 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#B81621]"
+                className="group relative inline-flex shrink-0 cursor-pointer items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-7 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase transition-opacity duration-150"
               >
                 <ButtonSheen />
                 <span className="relative z-10">Season Milestones</span>
@@ -213,7 +213,7 @@ export function HeroSection({
             className="mt-10 border-t border-white/10 pt-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-sm font-bold tracking-[0.18em] text-[#D91E2A] uppercase">
+              <span className="font-display text-base font-extrabold tracking-[0.18em] text-gradient-racing uppercase">
                 Rent · Race · Repeat
               </span>
               <span className="font-mono text-xs text-zinc-400">
@@ -238,6 +238,7 @@ export function HeroSection({
           className="flex flex-col justify-between overflow-hidden border border-white/15 bg-black lg:col-span-6"
         >
           {/* Stage Top Bar */}
+          <div className="h-[2px] w-full bg-gradient-racing-bar" />
           <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#08080B] px-5 py-3.5">
             <div className="min-w-0 flex-1 overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
@@ -249,7 +250,7 @@ export function HeroSection({
                   transition={{ duration: 0.22, ease: RACE_EASE }}
                   className="flex items-center gap-3"
                 >
-                  <span className="shrink-0 font-mono text-xs font-semibold text-[#D91E2A] tabular-nums">
+                  <span className="shrink-0 font-mono text-xs font-semibold text-gradient-racing tabular-nums">
                     {activeCar.index} / {String(machines.length).padStart(2, '0')}
                   </span>
                   <span className="truncate font-display text-lg font-bold tracking-wide text-white uppercase">
@@ -317,7 +318,7 @@ export function HeroSection({
                     <motion.span
                       layoutId="heroActiveBar"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute top-0 right-0 left-0 h-[2px] bg-[#D91E2A]"
+                      className="absolute top-0 right-0 left-0 h-[2px] bg-gradient-racing-bar"
                     />
                   )}
                   {selected && !isPaused && !detailsOpen && !prefersReduced && (
@@ -353,10 +354,12 @@ export function HeroSection({
                 <span className="mx-2 text-zinc-600">·</span>
                 <span>{activeCar.highlights.classSpec}</span>
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-semibold text-[#D91E2A] uppercase">
-                <span>{detailsOpen ? 'Hide Specs' : 'Car Details'}</span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-semibold uppercase">
+                <span className="text-gradient-racing">
+                  {detailsOpen ? 'Hide Specs' : 'Car Details'}
+                </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  className={`h-3.5 w-3.5 text-[#ea4235] transition-transform duration-200 ${
                     detailsOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -375,7 +378,7 @@ export function HeroSection({
                   <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 py-3">
                     {/* Card 1: Overview */}
                     <div className="w-[240px] shrink-0 snap-start border border-white/10 bg-[#0A0A0E] p-3">
-                      <div className="font-mono text-[10px] font-semibold text-[#D91E2A] uppercase">
+                      <div className="font-mono text-[10px] font-semibold text-gradient-racing uppercase">
                         Overview
                       </div>
                       <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-300">
@@ -478,7 +481,7 @@ export function HeroSection({
                   item.text
                 )}
               </div>
-              <div className="mt-1 text-sm font-semibold text-zinc-200">{item.label}</div>
+              <div className="mt-1 text-sm font-semibold text-zinc-100">{item.label}</div>
               <div className="mt-0.5 font-mono text-xs text-zinc-400">{item.sub}</div>
             </motion.div>
           ))}

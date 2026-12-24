@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { ThreeSpeedScene } from './components/ThreeSpeedScene';
 import { TopBar } from './components/TopBar';
+import { LogoIntro } from './components/LogoIntro';
 import { HeroSection } from './components/HeroSection';
 import { ProgramsSection } from './components/ProgramsSection';
 import { PedigreeSection } from './components/PedigreeSection';
@@ -30,6 +31,8 @@ import {
 export default function App() {
   const [selectedMachine, setSelectedMachine] = useState('INAC 3 Spec Maruti Esteem');
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
+  const [navLogoHidden, setNavLogoHidden] = useState(true);
 
   useEffect(() => {
     clearLegacyStorage();
@@ -195,10 +198,21 @@ export default function App() {
         {/* Persistent Three.js 3D WebGL Motorsport Backdrop */}
         <ThreeSpeedScene />
 
+        {showIntro && (
+          <LogoIntro
+            onLand={() => setNavLogoHidden(false)}
+            onComplete={() => {
+              setNavLogoHidden(false);
+              setShowIntro(false);
+            }}
+          />
+        )}
+
         <div className="relative z-10">
           <TopBar
             onBookClick={() => scrollToSection('contact')}
             onAdminClick={() => setIsAdminOpen(true)}
+            introActive={navLogoHidden}
           />
           <main>
             <HeroSection

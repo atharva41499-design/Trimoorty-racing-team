@@ -45,11 +45,11 @@ export function TeamEngineeringSection({ about }: TeamEngineeringSectionProps) {
   return (
     <section
       id="team"
-      className="relative overflow-hidden border-b border-white/10 bg-[#07070A]/95 py-24"
+      className="relative overflow-hidden border-b border-white/10 bg-[#07070A]/92 py-24"
     >
       <div className="relative z-10 mx-auto max-w-[1320px] px-6">
         <ScrollDepthStage>
-          <div className="relative grid grid-cols-1 items-stretch gap-8 overflow-hidden border border-white/12 bg-[#09090D] p-8 sm:p-10 lg:grid-cols-12">
+          <div className="border-top-gradient-racing surface-gradient-card relative grid grid-cols-1 items-stretch gap-8 overflow-hidden border border-white/12 p-8 sm:p-10 lg:grid-cols-12">
             {/* Left: Official Team Emblem Block with 3D Tilt */}
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 18 }}
@@ -62,7 +62,7 @@ export function TeamEngineeringSection({ about }: TeamEngineeringSectionProps) {
               className="group relative flex flex-col justify-between overflow-hidden border border-white/10 bg-black p-8 [perspective:900px] lg:col-span-5"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <span className="font-mono text-xs font-semibold text-[#D91E2A] uppercase">
+                <span className="font-mono text-xs font-semibold text-gradient-racing uppercase">
                   {about.locationBadge}
                 </span>
                 <span className="font-mono text-xs text-zinc-400">{about.sanctionBadge}</span>
@@ -73,7 +73,7 @@ export function TeamEngineeringSection({ about }: TeamEngineeringSectionProps) {
                   style={prefersReduced ? undefined : { rotateX, rotateY }}
                   whileHover={prefersReduced ? undefined : { scale: 1.04 }}
                   transition={{ duration: 0.25, ease: RACE_EASE }}
-                  className="relative z-10 flex h-36 w-56 items-center justify-center border border-white/20 bg-white p-5 transition-colors duration-200 group-hover:border-[#D91E2A]"
+                  className="relative z-10 flex h-36 w-56 items-center justify-center border border-white/20 bg-white p-5 transition-colors duration-200 group-hover:border-[#E11D48]"
                 >
                   <img
                     src="/logo.png"
@@ -105,7 +105,7 @@ export function TeamEngineeringSection({ about }: TeamEngineeringSectionProps) {
               className="flex flex-col justify-between lg:col-span-7 lg:pl-4"
             >
               <div>
-                <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#D91E2A] uppercase">
+                <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
                   {about.eyebrow}
                 </p>
                 <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
@@ -135,7 +135,7 @@ export function TeamEngineeringSection({ about }: TeamEngineeringSectionProps) {
                     >
                       <div
                         className={`font-display text-2xl font-bold uppercase ${
-                          item.accent ? 'text-[#D91E2A]' : 'text-white'
+                          item.accent ? 'text-gradient-racing' : 'text-white'
                         }`}
                       >
                         {item.title}

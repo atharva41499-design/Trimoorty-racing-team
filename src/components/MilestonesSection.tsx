@@ -68,7 +68,7 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
   return (
     <section
       id="milestones"
-      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/95 py-24"
+      className="relative overflow-hidden border-b border-white/10 bg-[#050507]/90 py-24"
     >
       <div className="relative z-10 mx-auto max-w-[1320px] px-6">
         {/* Header */}
@@ -80,7 +80,7 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
           className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-end"
         >
           <div>
-            <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#D91E2A] uppercase">
+            <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
               Season Highlights
             </p>
             <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
@@ -88,8 +88,9 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
             </h2>
             <p className="mt-3 max-w-2xl text-base text-zinc-400">
               Official season highlights and track photography featuring{' '}
-              <strong className="font-bold text-white">Vineet Mane</strong> across national circuit
-              rounds and Maharashtra motorsport events.
+              <strong className="font-bold text-white">Vineet Mane</strong> &amp;{' '}
+              <strong className="font-bold text-white">Aditya Mahale</strong> across national
+              circuit rounds and Maharashtra motorsport events.
             </p>
           </div>
           <span className="font-mono text-xs text-zinc-400 uppercase tabular-nums">
@@ -97,7 +98,7 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
           </span>
         </motion.div>
 
-        {/* Featured Lead Milestone (Full-Width Landscape Showcase) */}
+        {/* Featured Lead Milestone (Big Full-Width Landscape Showcase) */}
         {featured && (
           <MilestoneCard
             milestone={featured}
@@ -112,7 +113,7 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
           />
         )}
 
-        {/* Supporting Milestones Grid */}
+        {/* Supporting Milestones Grid (All visible immediately without clicking tabs) */}
         {rest.length > 0 && (
           <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
             {rest.map((item, idx) => (
@@ -153,9 +154,10 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
               className="relative w-full max-w-5xl overflow-hidden border border-white/20 bg-[#08080D]"
               onClick={(e) => e.stopPropagation()}
             >
+              <div className="h-[3px] w-full bg-gradient-racing-bar" />
               <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
                 <div className="min-w-0">
-                  <div className="font-mono text-[11px] font-semibold text-[#D91E2A] uppercase">
+                  <div className="font-mono text-[11px] font-semibold text-gradient-racing uppercase">
                     {lightbox.milestone.date} · {lightbox.milestone.venue}
                   </div>
                   <h3 className="truncate font-display text-xl font-bold tracking-wide text-white uppercase sm:text-2xl">
@@ -175,7 +177,7 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
                     type="button"
                     onClick={() => setLightbox(null)}
                     aria-label="Close lightbox"
-                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-white/20 bg-white/5 text-white transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
+                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-white/20 bg-white/5 text-white transition-colors hover:border-[#E11D48] hover:bg-gradient-racing"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -187,6 +189,7 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
                   src={lightbox.milestone.photos[lightbox.photoIndex].url}
                   alt={lightbox.milestone.photos[lightbox.photoIndex].caption}
                   className="h-full w-full object-cover object-center"
+                  referrerPolicy="no-referrer"
                 />
                 {lightbox.milestone.photos.length > 1 && (
                   <>
@@ -205,7 +208,7 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
                         )
                       }
                       aria-label="Previous photo"
-                      className="absolute top-1/2 left-4 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/25 bg-black/75 text-white backdrop-blur-sm transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
+                      className="absolute top-1/2 left-4 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/25 bg-black/75 text-white backdrop-blur-sm transition-colors hover:border-[#E11D48] hover:bg-gradient-racing"
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -222,7 +225,7 @@ export function MilestonesSection({ milestones }: MilestonesSectionProps) {
                         )
                       }
                       aria-label="Next photo"
-                      className="absolute top-1/2 right-4 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/25 bg-black/75 text-white backdrop-blur-sm transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
+                      className="absolute top-1/2 right-4 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/25 bg-black/75 text-white backdrop-blur-sm transition-colors hover:border-[#E11D48] hover:bg-gradient-racing"
                     >
                       <ChevronRight className="h-5 w-5" />
                     </button>
@@ -283,11 +286,10 @@ function MilestoneCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.45, delay: Math.min(index * 0.06, 0.2), ease: RACE_EASE }}
-      className={`group relative overflow-hidden border border-white/12 bg-[#09090D] transition-colors duration-200 hover:border-white/25 ${
+      className={`border-top-gradient-racing group relative overflow-hidden border border-white/12 bg-[#09090D] transition-colors duration-200 hover:border-[#D91E2A]/60 ${
         featured ? 'mt-10 grid grid-cols-1 lg:grid-cols-12' : 'flex flex-col'
       }`}
     >
-
       {/* Landscape 16:9 Photo Frame */}
       <div
         className={`relative flex flex-col justify-between bg-black ${
@@ -309,6 +311,7 @@ function MilestoneCard({
                 exit={prefersReduced ? { opacity: 0 } : { opacity: 0.25 }}
                 transition={{ duration: 0.32, ease: RACE_EASE }}
                 className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                referrerPolicy="no-referrer"
               />
             </AnimatePresence>
           ) : (
@@ -317,7 +320,6 @@ function MilestoneCard({
             </div>
           )}
 
-          {/* Subtle bottom scrim only for legibility of expand trigger */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
@@ -335,7 +337,7 @@ function MilestoneCard({
                 type="button"
                 onClick={(e) => stepPhoto(-1, e)}
                 aria-label="Previous photo"
-                className="absolute top-1/2 left-3 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/25 bg-black/70 text-white backdrop-blur-md transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
+                className="absolute top-1/2 left-3 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/25 bg-black/70 text-white backdrop-blur-md transition-colors hover:border-[#E11D48] hover:bg-gradient-racing"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -343,7 +345,7 @@ function MilestoneCard({
                 type="button"
                 onClick={(e) => stepPhoto(1, e)}
                 aria-label="Next photo"
-                className="absolute top-1/2 right-3 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/25 bg-black/70 text-white backdrop-blur-md transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
+                className="absolute top-1/2 right-3 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center border border-white/25 bg-black/70 text-white backdrop-blur-md transition-colors hover:border-[#E11D48] hover:bg-gradient-racing"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -363,7 +365,7 @@ function MilestoneCard({
           </div>
         </div>
 
-        {/* Thumbnail Strip when multiple photos exist */}
+        {/* Thumbnail Strip */}
         {hasMultiple && (
           <div className="grid grid-flow-col auto-cols-fr gap-1.5 border-t border-white/10 bg-[#07070B] p-2">
             {photos.map((photo, pIdx) => {
@@ -376,7 +378,7 @@ function MilestoneCard({
                   aria-label={`View photo ${pIdx + 1}`}
                   className={`relative aspect-video w-full cursor-pointer overflow-hidden border transition-all ${
                     selected
-                      ? 'border-[#D91E2A] opacity-100'
+                      ? 'border-[#E11D48] opacity-100'
                       : 'border-white/10 opacity-55 hover:opacity-90'
                   }`}
                 >
@@ -385,6 +387,7 @@ function MilestoneCard({
                     alt=""
                     aria-hidden="true"
                     className="h-full w-full object-cover object-center"
+                    referrerPolicy="no-referrer"
                   />
                 </button>
               );
@@ -405,8 +408,8 @@ function MilestoneCard({
               <Calendar className="h-3.5 w-3.5 text-zinc-500" />
               {milestone.date}
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-[#D91E2A]">
-              <Trophy className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1 font-semibold text-gradient-racing">
+              <Trophy className="h-3.5 w-3.5 text-[#E11D48]" />
               {milestone.result}
             </span>
           </div>
@@ -421,7 +424,7 @@ function MilestoneCard({
 
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-zinc-400">
             <span className="inline-flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-[#D91E2A]" />
+              <MapPin className="h-3 w-3 text-[#E11D48]" />
               {milestone.venue}
             </span>
             <span>{renderBoldDrivers(milestone.driver)}</span>
@@ -435,7 +438,7 @@ function MilestoneCard({
             <ul className="mt-5 space-y-2 border-t border-white/10 pt-4">
               {milestone.highlights.slice(0, featured ? 4 : 2).map((point, pIdx) => (
                 <li key={pIdx} className="flex items-start gap-2 text-xs leading-relaxed text-zinc-300">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D91E2A]" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E11D48]" />
                   <span>{renderBoldDrivers(point)}</span>
                 </li>
               ))}

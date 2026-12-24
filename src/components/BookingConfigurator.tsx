@@ -153,7 +153,7 @@ export function BookingConfigurator({
   };
 
   return (
-    <section id="contact" className="relative bg-[#050507]/90 py-24">
+    <section id="contact" className="relative bg-[#050507]/92 py-24">
       <div className="mx-auto max-w-[1320px] px-6">
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 16 }}
@@ -162,7 +162,7 @@ export function BookingConfigurator({
           transition={{ duration: 0.45, ease: RACE_EASE }}
           className="max-w-2xl"
         >
-          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#D91E2A] uppercase">
+          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
             Direct Inquiries
           </p>
           <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
@@ -178,7 +178,7 @@ export function BookingConfigurator({
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left: Program & Event Selector + Direct Contact */}
             <div className="flex flex-col justify-between space-y-6 lg:col-span-6">
-              <div className="border border-white/10 bg-[#0A0A0E] p-6 sm:p-7">
+              <div className="border-top-gradient-racing border border-white/10 bg-[#0A0A0E] p-6 sm:p-7">
                 <div className="border-b border-white/10 pb-3 font-mono text-xs text-zinc-400 uppercase">
                   Support Tier
                 </div>
@@ -193,7 +193,7 @@ export function BookingConfigurator({
                         onClick={() => setTier(item.id)}
                         className={`relative w-full cursor-pointer border p-4 text-left transition-colors ${
                           active
-                            ? 'border-[#D91E2A] bg-black'
+                            ? 'border-[#E11D48] bg-black'
                             : 'border-white/10 bg-black/50 hover:border-white/25'
                         }`}
                       >
@@ -203,7 +203,7 @@ export function BookingConfigurator({
                           </span>
                           <span
                             className={`font-mono text-xs transition-colors ${
-                              active ? 'font-semibold text-[#D91E2A]' : 'text-zinc-500'
+                              active ? 'font-semibold text-gradient-racing' : 'text-zinc-500'
                             }`}
                           >
                             {active ? 'Selected' : 'Select'}
@@ -230,7 +230,7 @@ export function BookingConfigurator({
                           onClick={() => setEventTarget(ev)}
                           className={`relative shrink-0 cursor-pointer whitespace-nowrap border px-3 py-1.5 text-xs font-medium transition-colors ${
                             selected
-                              ? 'border-[#D91E2A] text-white'
+                              ? 'border-[#E11D48] text-white'
                               : 'border-white/15 bg-black/70 text-zinc-300 hover:border-white/35'
                           }`}
                         >
@@ -238,7 +238,7 @@ export function BookingConfigurator({
                             <motion.span
                               layoutId="bookingEventBg"
                               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                              className="absolute inset-0 bg-[#D91E2A]"
+                              className="absolute inset-0 bg-gradient-racing"
                             />
                           )}
                           <span className="relative z-10">{ev}</span>
@@ -249,7 +249,7 @@ export function BookingConfigurator({
                 </div>
               </div>
 
-              <div className="border border-white/10 bg-[#0B0B10] p-6">
+              <div className="border-top-gradient-racing border border-white/10 bg-[#0B0B10] p-6">
                 <div className="mb-5 flex items-center justify-between gap-4 border-b border-white/10 pb-4">
                   <div className="flex items-center gap-3">
                     <span className="flex h-9 w-16 shrink-0 items-center justify-center overflow-hidden border border-white/20 bg-white p-1">
@@ -260,7 +260,7 @@ export function BookingConfigurator({
                         referrerPolicy="no-referrer"
                       />
                     </span>
-                    <span className="font-display text-lg font-bold tracking-wider text-white uppercase">
+                    <span className="font-display text-lg font-extrabold tracking-wider text-gradient-racing uppercase">
                       Trimoorty Racing
                     </span>
                   </div>
@@ -271,19 +271,19 @@ export function BookingConfigurator({
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
+                    <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#E11D48] uppercase">
                       <Phone className="h-3.5 w-3.5" /> Call / WhatsApp
                     </div>
                     <div className="mt-2 space-y-1 font-mono text-sm font-semibold text-white tabular-nums">
                       <a
                         href="tel:+917745882845"
-                        className="block transition-colors hover:text-[#D91E2A]"
+                        className="block transition-colors hover:text-[#F43F5E]"
                       >
                         +91 77458 82845
                       </a>
                       <a
                         href="tel:+917498811455"
-                        className="block transition-colors hover:text-[#D91E2A]"
+                        className="block transition-colors hover:text-[#F43F5E]"
                       >
                         +91 74988 11455
                       </a>
@@ -291,13 +291,14 @@ export function BookingConfigurator({
                   </div>
 
                   <div>
-                    <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#D91E2A] uppercase">
+                    <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#E11D48] uppercase">
                       <Mail className="h-3.5 w-3.5" /> Email &amp; Social
                     </div>
                     <div className="mt-2 space-y-1 text-sm text-zinc-200">
                       <a
                         href="mailto:trimoortyracingteam@gmail.com"
-                        className="block truncate font-semibold transition-colors hover:text-[#D91E2A]"
+                        onClick={() => trackContactClick('email')}
+                        className="block truncate font-semibold transition-colors hover:text-[#F43F5E]"
                       >
                         trimoortyracingteam@gmail.com
                       </a>
@@ -305,7 +306,7 @@ export function BookingConfigurator({
                         href="https://www.instagram.com/trimoortyracingteam/"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-block text-xs font-medium text-zinc-400 underline decoration-[#D91E2A] underline-offset-4 hover:text-white"
+                        className="inline-block text-xs font-medium text-zinc-400 underline decoration-[#E11D48] underline-offset-4 hover:text-white"
                       >
                         @trimoortyracingteam
                       </a>
@@ -315,7 +316,7 @@ export function BookingConfigurator({
               </div>
             </div>
 
-            {/* Right: Validated Booking Dispatch Form */}
+            {/* Right: Full Validated Booking Form */}
             <div className="border border-white/10 bg-[#0B0B10] p-6 sm:p-8 lg:col-span-6">
               <div className="border-b border-white/10 pb-4">
                 <div className="font-mono text-xs text-zinc-400 uppercase">
@@ -339,7 +340,7 @@ export function BookingConfigurator({
                     id="booking-machine"
                     value={machine}
                     onChange={(e) => setMachine(e.target.value)}
-                    className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white transition-colors focus:border-[#D91E2A] focus:outline-none"
+                    className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white transition-colors focus:border-[#E11D48] focus:outline-none"
                   >
                     {MACHINE_OPTIONS.map((opt) => (
                       <option key={opt} value={opt} className="bg-[#0B0B10] text-white">
@@ -363,7 +364,7 @@ export function BookingConfigurator({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Enter your full name"
-                      className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#D91E2A] focus:outline-none"
+                      className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#E11D48] focus:outline-none"
                       required
                     />
                   </div>
@@ -381,7 +382,7 @@ export function BookingConfigurator({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 ..."
-                      className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#D91E2A] focus:outline-none"
+                      className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#E11D48] focus:outline-none"
                       required
                     />
                   </div>
@@ -400,7 +401,7 @@ export function BookingConfigurator({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Event date (e.g., Precision Play), experience level, or tuning goals..."
-                    className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#D91E2A] focus:outline-none"
+                    className="mt-1.5 w-full border border-white/15 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#E11D48] focus:outline-none"
                   />
                 </div>
 
@@ -417,7 +418,7 @@ export function BookingConfigurator({
                       }
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.35 }}
-                      className="border border-[#D91E2A]/60 bg-[#D91E2A]/15 px-3.5 py-2 text-xs text-red-200"
+                      className="border border-[#E11D48]/60 bg-[#E11D48]/15 px-3.5 py-2 text-xs text-red-200"
                     >
                       {errorMsg}
                     </motion.p>
@@ -430,7 +431,7 @@ export function BookingConfigurator({
                     disabled={submitting}
                     whileHover={prefersReduced ? undefined : { y: -1 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621] disabled:opacity-60"
+                    className="group relative flex-1 cursor-pointer overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-opacity disabled:opacity-60"
                   >
                     <ButtonSheen />
                     <span className="relative z-10">
@@ -445,9 +446,9 @@ export function BookingConfigurator({
                     onClick={() => trackContactClick('whatsapp')}
                     whileHover={prefersReduced ? undefined : { y: -1 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-                    className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-white/25 bg-black px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:border-[#D91E2A] hover:bg-[#D91E2A]"
+                    className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-white/25 bg-black px-5 py-3 font-display text-base font-bold tracking-wider text-white uppercase transition-colors hover:border-[#E11D48] hover:bg-gradient-racing"
                   >
-                    <MessageSquare className="h-4 w-4 text-[#D91E2A]" />
+                    <MessageSquare className="h-4 w-4 text-[#E11D48]" />
                     Send on WhatsApp
                   </motion.a>
                 </div>
@@ -481,7 +482,7 @@ export function BookingConfigurator({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => trackContactClick('whatsapp')}
-                        className="inline-flex items-center gap-2 rounded-sm bg-[#D91E2A] px-4 py-2 font-display text-sm font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#B81621]"
+                        className="inline-flex items-center gap-2 rounded-sm bg-gradient-racing px-4 py-2 font-display text-sm font-bold tracking-wider text-white uppercase transition-opacity"
                       >
                         Send via WhatsApp
                       </a>

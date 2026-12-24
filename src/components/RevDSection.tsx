@@ -43,9 +43,9 @@ export function RevDSection() {
     >
       <div className="mx-auto max-w-[1320px] px-6">
         <ScrollDepthStage>
-          <div className="relative overflow-hidden border border-white/12 bg-[#09090D] p-8 sm:p-12">
+          <div className="border-top-gradient-racing surface-gradient-card relative overflow-hidden border border-white/12 p-8 sm:p-12">
             <div className="relative z-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-              {/* Left: Official REV'D Brand Lockup + Editorial Intro */}
+              {/* Left: Official REV'D Brand Lockup + Intro */}
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -53,11 +53,10 @@ export function RevDSection() {
                 transition={{ duration: 0.5, ease: RACE_EASE }}
                 className="lg:col-span-5"
               >
-                <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#D91E2A] uppercase">
+                <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
                   Curating Motorsport Passion
                 </p>
 
-                {/* Official REV'D Logo Lockup blended seamlessly */}
                 <a
                   href={REVD_URL}
                   target="_blank"
@@ -98,7 +97,7 @@ export function RevDSection() {
                     whileHover={prefersReduced ? undefined : { y: -2 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.97 }}
                     transition={{ duration: 0.16, ease: RACE_EASE }}
-                    className="group relative inline-flex shrink-0 items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-sm bg-[#D91E2A] px-7 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[#B81621]"
+                    className="group relative inline-flex shrink-0 items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-sm bg-gradient-racing px-7 py-3.5 font-display text-lg font-bold tracking-wider text-white uppercase transition-opacity duration-150"
                   >
                     <ButtonSheen />
                     <span className="relative z-10">Open REV&apos;D Platform</span>
@@ -107,7 +106,7 @@ export function RevDSection() {
                 </div>
               </motion.div>
 
-              {/* Right: 3 Mechanical Breakdown Modules */}
+              {/* Right: All 3 Mechanical Breakdown Cards Immediately Visible */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
                 {REVD_MODULES.map((mod, idx) => (
                   <motion.a
@@ -120,11 +119,11 @@ export function RevDSection() {
                     whileHover={prefersReduced ? undefined : { y: -3 }}
                     viewport={{ once: true, amount: 0.25 }}
                     transition={{ duration: 0.42, delay: idx * 0.07, ease: RACE_EASE }}
-                    className="group relative flex flex-col justify-between overflow-hidden border border-white/10 bg-[#050507] p-6 transition-colors duration-200 hover:border-white/30 hover:bg-black"
+                    className="group relative flex flex-col justify-between overflow-hidden border border-white/10 bg-[#050507] p-6 transition-colors duration-200 hover:border-[#E11D48]/60 hover:bg-black"
                   >
                     <div>
                       <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                        <span className="font-mono text-xs font-bold text-[#D91E2A] tabular-nums">
+                        <span className="font-mono text-xs font-bold text-gradient-racing tabular-nums">
                           {mod.index}
                         </span>
                         <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />

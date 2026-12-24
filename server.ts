@@ -484,10 +484,41 @@ function buildOverviewPayload() {
   };
 }
 
+function readCliArg(name: string): string | undefined {
+  const idx = process.argv.indexOf(name);
+  if (idx !== -1 && idx + 1 < process.argv.length) {
+    return process.argv[idx + 1];
+  }
+  const prefix = `${name}=`;
+  const inline = process.argv.find((arg) => arg.startsWith(prefix));
+  return inline ? inline.slice(prefix.length) : undefined;
+}
+
+function resolvePort(): number {
+  const cliPort = Number(readCliArg('--port'));
+  if (Number.isInteger(cliPort) && cliPort > 0) return cliPort;
+
+  const isProd = process.env.NODE_ENV === 'production';
+  const envPort = Number(process.env.PORT);
+  const nginxPort = Number(process.env.NGINX_PORT);
+  const defaultAppPort = Number(process.env.DEFAULT_APP_PORT);
+
+  if (isProd && Number.isInteger(envPort) && envPort > 0 && envPort !== nginxPort) {
+    return envPort;
+  }
+  if (Number.isInteger(defaultAppPort) && defaultAppPort > 0) {
+    return defaultAppPort;
+  }
+  if (Number.isInteger(envPort) && envPort > 0 && envPort !== nginxPort) {
+    return envPort;
+  }
+  return 3000;
+}
+
 async function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
-  const HOST = '0.0.0.0';
+  const PORT = resolvePort();
+  const HOST = readCliArg('--host') || '0.0.0.0';
   const isProd = process.env.NODE_ENV === 'production';
 
   app.use(express.json({ limit: '15mb' }));
@@ -788,8 +819,12 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`Trimoorty Racing Team server running at http://${HOST}:${PORT}`);
+  });
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    console.error(`Server failed to bind on ${HOST}:${PORT}:`, err.message);
+    process.exit(1);
   });
 }
 

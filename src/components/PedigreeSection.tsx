@@ -2,11 +2,7 @@ import { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { type PedigreeHonor } from '../data/fleetData';
 import { INITIAL_DIAL_STEPS, type OrbitalDialStep } from '../data/siteContent';
-import {
-  MaskedReveal,
-  RACE_EASE,
-  renderBoldDrivers,
-} from './MotionPrimitives';
+import { MaskedReveal, RACE_EASE, renderBoldDrivers } from './MotionPrimitives';
 
 const DISCIPLINES: { key: PedigreeHonor['discipline']; label: string }[] = [
   { key: 'all', label: 'All Honors' },
@@ -55,8 +51,8 @@ export function PedigreeSection({ dialSteps }: PedigreeSectionProps) {
               />
             </span>
             <div>
-              <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#D91E2A] uppercase">
-                Track Record
+              <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
+                Championship Records
               </p>
               <h2 className="mt-1 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
                 <MaskedReveal>Proven Across Indian Motorsport</MaskedReveal>
@@ -88,7 +84,7 @@ export function PedigreeSection({ dialSteps }: PedigreeSectionProps) {
                     <motion.span
                       layoutId="recordsFilterActive"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 bg-[#D91E2A]"
+                      className="absolute inset-0 bg-gradient-racing"
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>
@@ -98,7 +94,7 @@ export function PedigreeSection({ dialSteps }: PedigreeSectionProps) {
           </div>
         </div>
 
-        {/* Direct Responsive Honors Grid (no wheel or locked scroll runway) */}
+        {/* Big Directly Visible 2-Column Honors Grid */}
         <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
           {filteredSteps.map((step, idx) => {
             const isExpanded = expandedId === step.id;
@@ -113,11 +109,11 @@ export function PedigreeSection({ dialSteps }: PedigreeSectionProps) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.32, delay: Math.min(idx * 0.04, 0.16), ease: RACE_EASE }}
-                className="group flex flex-col justify-between border border-white/10 bg-[#09090D] p-6 text-left transition-colors duration-200 hover:border-white/25 hover:bg-[#0D0D13]"
+                className="border-top-gradient-racing group flex cursor-pointer flex-col justify-between overflow-hidden border border-white/10 bg-[#09090D] p-6 text-left transition-colors duration-200 hover:border-[#D91E2A]/60 hover:bg-[#0D0D13]"
               >
                 <div>
                   <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-white/10 pb-3">
-                    <span className="font-display text-3xl font-extrabold text-[#D91E2A] italic tabular-nums sm:text-4xl">
+                    <span className="inline-block pr-2 font-display text-4xl font-extrabold text-gradient-racing italic tabular-nums sm:text-5xl">
                       {step.metricPrefix}
                       {step.metricNumber}
                       {step.metricSuffix}
@@ -140,7 +136,7 @@ export function PedigreeSection({ dialSteps }: PedigreeSectionProps) {
                   </p>
                 </div>
 
-                <div className="mt-4 font-mono text-[11px] text-zinc-500 uppercase transition-colors group-hover:text-zinc-300">
+                <div className="mt-4 font-mono text-[11px] text-zinc-500 uppercase transition-colors group-hover:text-zinc-200">
                   {isExpanded ? 'Show less' : 'Read full record'}
                 </div>
               </motion.button>

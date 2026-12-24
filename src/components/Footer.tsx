@@ -5,7 +5,7 @@ export function Footer() {
   const prefersReduced = useReducedMotion();
 
   return (
-    <footer className="relative border-t border-white/10 bg-[#050507]/95 py-10">
+    <footer className="border-top-gradient-racing relative bg-[#050507]/95 py-10">
       <motion.div
         initial={prefersReduced ? false : { opacity: 0, y: 10 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -16,7 +16,7 @@ export function Footer() {
         <div className="flex items-center gap-3">
           <a
             href="#top"
-            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white p-1 transition-colors hover:border-[#D91E2A]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white p-1 transition-colors hover:border-[#E11D48]"
             aria-label="Trimoorty Racing Team Home"
           >
             <img
@@ -27,7 +27,7 @@ export function Footer() {
             />
           </a>
           <div>
-            <div className="font-display text-base font-bold tracking-wider text-white uppercase">
+            <div className="font-display text-lg font-extrabold tracking-wider text-gradient-racing uppercase">
               Trimoorty Racing Team
             </div>
             <div className="font-mono text-xs text-zinc-400">
@@ -40,6 +40,7 @@ export function Footer() {
           {[
             { href: '#milestones', label: 'Milestones' },
             { href: '#records', label: 'Records' },
+            { href: '#programs', label: 'Programs' },
             { href: '#team', label: 'About' },
           ].map((link) => (
             <a
@@ -48,14 +49,14 @@ export function Footer() {
               className="group relative py-0.5 transition-colors hover:text-white"
             >
               {link.label}
-              <span className="absolute right-0 bottom-0 left-0 h-[1.5px] origin-left scale-x-0 bg-[#D91E2A] transition-transform duration-200 group-hover:scale-x-100" />
+              <span className="absolute right-0 bottom-0 left-0 h-[1.5px] origin-left scale-x-0 bg-gradient-racing-bar transition-transform duration-200 group-hover:scale-x-100" />
             </a>
           ))}
           <a
             href="https://rev-d.vercel.app/"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-colors hover:text-[#D91E2A]"
+            className="transition-colors hover:text-[#F43F5E]"
           >
             REV&apos;D
           </a>
@@ -63,11 +64,11 @@ export function Footer() {
             href="https://www.instagram.com/trimoortyracingteam/"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-colors hover:text-[#D91E2A]"
+            className="transition-colors hover:text-[#F43F5E]"
           >
             Instagram
           </a>
-          <a href="tel:+917745882845" className="transition-colors hover:text-[#D91E2A]">
+          <a href="tel:+917745882845" className="transition-colors hover:text-[#F43F5E]">
             +91 77458 82845
           </a>
         </div>

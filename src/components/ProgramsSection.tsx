@@ -17,7 +17,7 @@ export function ProgramsSection() {
           transition={{ duration: 0.48, ease: RACE_EASE }}
           className="max-w-2xl"
         >
-          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[#D91E2A] uppercase">
+          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-gradient-racing uppercase">
             Arrive &amp; Drive
           </p>
           <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-white uppercase sm:text-5xl">
@@ -29,7 +29,7 @@ export function ProgramsSection() {
           </p>
         </motion.div>
 
-        {/* Scroll-linked 3D asymmetric 12-column layout */}
+        {/* Scroll-linked 3D asymmetric 12-column layout (All 3 pillars visible immediately) */}
         <ScrollDepthStage className="mt-12">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <motion.div
@@ -38,12 +38,12 @@ export function ProgramsSection() {
               whileHover={prefersReduced ? undefined : { y: -4 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.48, ease: RACE_EASE }}
-              className="group relative flex flex-col justify-between overflow-hidden border border-white/10 bg-[#0A0A0E] p-8 transition-colors duration-200 hover:border-white/25 lg:col-span-7"
+              className="border-top-gradient-racing surface-gradient-card group relative flex flex-col justify-between overflow-hidden border border-white/12 p-8 transition-colors duration-200 hover:border-[#D91E2A]/60 lg:col-span-7"
             >
               <div>
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
                   <span className="font-mono text-xs text-zinc-400">Race-Ready Vehicles</span>
-                  <span className="font-mono text-xs font-medium text-[#D91E2A]">
+                  <span className="font-mono text-xs font-semibold text-gradient-racing">
                     FMSCI &amp; INAC Specs
                   </span>
                 </div>
@@ -83,7 +83,7 @@ export function ProgramsSection() {
                 whileHover={prefersReduced ? undefined : { y: -4 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.48, delay: 0.08, ease: RACE_EASE }}
-                className="group relative flex-1 overflow-hidden border border-white/10 bg-[#0A0A0E] p-7 transition-colors duration-200 hover:border-white/25"
+                className="group relative flex-1 overflow-hidden border border-white/10 bg-[#0A0A0E] p-7 transition-colors duration-200 hover:border-[#E11D48]/50"
               >
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <span className="font-mono text-xs text-zinc-400">Coaching &amp; Testing</span>
@@ -104,7 +104,7 @@ export function ProgramsSection() {
                 whileHover={prefersReduced ? undefined : { y: -4 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.48, delay: 0.16, ease: RACE_EASE }}
-                className="group relative flex-1 overflow-hidden border border-white/10 bg-[#0A0A0E] p-7 transition-colors duration-200 hover:border-white/25"
+                className="group relative flex-1 overflow-hidden border border-white/10 bg-[#0A0A0E] p-7 transition-colors duration-200 hover:border-[#E11D48]/50"
               >
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <span className="font-mono text-xs text-zinc-400">

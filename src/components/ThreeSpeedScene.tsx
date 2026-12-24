@@ -10,8 +10,28 @@ const _quat = new THREE.Quaternion();
 const _scale = new THREE.Vector3();
 const _euler = new THREE.Euler();
 
-export function ThreeSpeedScene() {
+export type AppRoute = 'home' | 'milestones' | 'records' | 'programs' | 'about' | 'contact';
+
+const ROUTE_CAMERA_OFFSET: Record<AppRoute, { u: number; lateral: number; elevation: number }> = {
+  home: { u: 0.04, lateral: 0, elevation: 3.1 },
+  milestones: { u: 0.2, lateral: -1.4, elevation: 2.8 },
+  records: { u: 0.34, lateral: 1.5, elevation: 3.8 },
+  programs: { u: 0.48, lateral: -1.0, elevation: 2.4 },
+  about: { u: 0.6, lateral: 1.1, elevation: 4.1 },
+  contact: { u: 0.72, lateral: 0, elevation: 2.9 },
+};
+
+interface ThreeSpeedSceneProps {
+  activeRoute?: AppRoute;
+}
+
+export function ThreeSpeedScene({ activeRoute = 'home' }: ThreeSpeedSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const routeRef = useRef<AppRoute>(activeRoute);
+
+  useEffect(() => {
+    routeRef.current = activeRoute;
+  }, [activeRoute]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -247,7 +267,7 @@ export function ThreeSpeedScene() {
 
     function updateScene(delta: number, elapsed: number) {
       scrollProgress = THREE.MathUtils.damp(scrollProgress, targetScrollProgress, 4.5, delta);
-      scrollVelocity = THREE.MathUtils.damp(scrollVelocity, 0, 4.0, delta);
+      scrollVelocity = THREE.MathUtils.damp(scrollVelocity, 0, 3.8, delta);
       smoothPointerX = THREE.MathUtils.damp(smoothPointerX, pointerX, 4.0, delta);
       smoothPointerY = THREE.MathUtils.damp(smoothPointerY, pointerY, 4.0, delta);
 
